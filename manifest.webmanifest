@@ -1,0 +1,17 @@
+{
+  "name": "Klim de Ben Nevis!",
+  "short_name": "Ben Nevis",
+  "description": "Klim het zigzagpad op naar de top van de Ben Nevis.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#7fb4dc",
+  "theme_color": "#4a96de",
+  "lang": "nl",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

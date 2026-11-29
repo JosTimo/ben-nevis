@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4a96de">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,18 +20,17 @@
    PICTURE: het spel zelf, schermvullend; sneeuw hoe hoger je komt
    COLOUR and TYPE: goudgroen gras, leisteengrijs, hout van de bothy, tartan-rood; Baloo 2
    LAYOUT: meters en levens boven, spel in het midden, meldingen onder, quiz als binnenkant van de bothy */
-:root{color-scheme:light dark;--accent:#c8202c;--ink:#13253a;--card:#ffffff;--soft:#4a6178;--wood:#6b4426}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--accent:#c8202c;--ink:#13253a;--card:#ffffff;--soft:#4a6178;--wood:#6b4426}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#7fb4dc}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fb4dc;overscroll-behavior:none}
 body{font:17px/1.4 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #game{position:fixed;inset:0;max-width:520px;margin:0 auto;overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%}
-.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.hud{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
 .pill{background:rgb(255 255 255/.94);border-radius:16px;padding:2px 14px;font-weight:800;font-size:30px;box-shadow:0 3px 10px rgb(0 0 0/.22);line-height:1.3}
 .pill.clock{font-size:22px;padding:5px 12px;font-variant-numeric:tabular-nums}
 .name{display:block;font-weight:800;font-size:18px;margin:14px 0 6px;text-align:left}
-#pname{font:inherit;font-size:18px;width:100%;min-height:50px;border:3px solid #d5e0ea;border-radius:14px;padding:6px 14px}
+#pname{font:inherit;font-size:18px;width:100%;background:#fff;color:var(--ink);min-height:50px;border:3px solid #d5e0ea;border-radius:14px;padding:6px 14px}
 #pname:focus{outline:none;border-color:var(--accent)}
 .err{color:#b0161f!important;font-weight:700;margin:6px 0 0!important}
 .rec{font-weight:800;font-size:20px;color:#2b7a3b!important;margin:6px 0!important}
@@ -45,14 +44,14 @@ canvas{display:block;width:100%;height:100%}
 .lookbox{padding:16px 16px 14px}
 #lk-c{width:130px;height:130px;margin:0 auto 4px;background:radial-gradient(circle at 50% 70%,#e3efd2 0 55%,transparent 56%);border-radius:50%}
 .lrow{display:flex;align-items:center;gap:8px;margin:6px 0;text-align:left}
-.lrow>span{flex:0 0 74px;font-weight:800;font-size:15px}
+.lrow>span{flex:0 0 60px;font-weight:800;font-size:15px}
 .lrow>div{display:flex;flex-wrap:wrap;gap:6px}
 .sw{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #c9d4de;cursor:pointer;padding:0}
 .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
 .chip{font:inherit;font-weight:700;font-size:15px;min-height:38px;padding:2px 12px;border-radius:12px;border:2px solid #c9d4de;background:#fff;color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{border-color:var(--accent);background:#fde6e7}
 .back{font:inherit;font-weight:700;font-size:15px;background:none;border:0;color:var(--soft);margin-top:8px;min-height:40px;cursor:pointer}
-.prog{position:absolute;left:12px;right:12px;bottom:12px;height:46px;padding:0 8px 0 22px;display:flex;align-items:center;gap:8px;pointer-events:none;background:rgb(255 255 255/.94);border-radius:23px;box-shadow:0 3px 10px rgb(0 0 0/.22)}
+.prog{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:46px;padding:0 8px 0 22px;display:flex;align-items:center;gap:8px;pointer-events:none;background:rgb(255 255 255/.94);border-radius:23px;box-shadow:0 3px 10px rgb(0 0 0/.22)}
 .prog .peak{width:36px;height:27px;flex:none;order:2;margin-left:10px}
 .prog .rail{position:relative;flex:1;height:10px;border-radius:6px;background:linear-gradient(to right,#8fa24a 0%,#8f9468 30%,#857f75 58%,#a9adb3 75%,#eef2f7 92%);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
 .prog .todo{position:absolute;top:-1px;bottom:-1px;right:-1px;width:100%;border-radius:0 6px 6px 0;background:rgb(255 255 255/.62)}
@@ -61,15 +60,15 @@ canvas{display:block;width:100%;height:100%}
 .prog .me{position:absolute;top:50%;left:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#e3efd2;border:3px solid #c8202c;box-shadow:0 2px 5px rgb(0 0 0/.3)}
 .btn.alt{margin-top:10px;background:#fff;color:var(--accent);border:3px solid var(--accent);box-shadow:none}
 .small{font-size:14px!important;color:var(--soft)!important;margin:10px 0 0!important}
-#toast{position:absolute;left:12px;right:12px;bottom:68px;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 6px 20px rgb(0 0 0/.3);border:3px solid var(--accent);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
+#toast{position:absolute;left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 6px 20px rgb(0 0 0/.3);border:3px solid var(--accent);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
 #toast.show{transform:none;opacity:1}
 #toast b{display:block;font-size:19px;line-height:1.2}
 #toast span{font-size:16px}
-.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgb(15 30 50/.45)}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));background:rgb(15 30 50/.45)}
 .ov.on{display:flex}
-.box{background:var(--card);border-radius:24px;padding:22px 20px;max-width:400px;width:100%;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.35);max-height:100%;overflow:auto}
+.box{position:relative;touch-action:manipulation;background:var(--card);border-radius:24px;padding:22px 20px;max-width:400px;width:100%;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.35);max-height:100%;overflow:auto}
 .box h1,.box h2{margin:0 0 6px;line-height:1.05;font-weight:800}
-.box h1{font-size:clamp(34px,10vw,46px)}.box h2{font-size:30px}
+.box h1{font-size:clamp(34px,10vw,46px);padding:0 30px}.box h2{font-size:30px}
 .box p{margin:8px 0;color:var(--soft)}
 .how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0;font-size:12px;line-height:1.15}
 .how div{background:#eef3f7;border-radius:12px;padding:7px 2px}
@@ -101,7 +100,36 @@ canvas{display:block;width:100%;height:100%}
 .fb.good{color:#2b7a3b!important}.fb.bad{color:#b0161f!important}
 .fb.bad{font-size:17px;line-height:1.3}
 .fact{background:#fff;border:3px dashed #d8c6a8;border-radius:14px;padding:8px 12px;margin:10px 0 0!important;color:var(--ink)!important;font-size:16px;line-height:1.3}
-.fact b{color:var(--wood)}
+.snd{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:2px solid #d5e0ea;background:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0}
+#rotate{position:fixed;inset:0;display:none;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:#7fb4dc;color:#fff;font-weight:800;font-size:24px;text-align:center;padding:20px}
+#rotate span{font-size:54px}
+@media (orientation:landscape) and (max-height:500px){#rotate{display:flex}}
+/* kleine telefoons: alles iets compacter, zodat knoppen in beeld blijven */
+@media (max-height:740px){
+ .ov{padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+ .box{padding:16px}
+ .box h1{font-size:34px}.box h2{font-size:25px}
+ .box p{margin:6px 0}
+ .btn{min-height:50px;font-size:20px;margin-top:8px}
+ #lk-c{width:96px;height:96px}
+ .lrow{margin:4px 0}
+ .sw{width:34px;height:34px}.chip{min-height:34px}
+ .q{font-size:18px}
+ .answers{gap:6px;margin-top:8px}
+ .ans{min-height:44px;font-size:16px;padding:6px 12px}
+ .fb{font-size:16px;margin-top:8px;min-height:0}.fb.bad{font-size:15px}
+ .fact{font-size:15px;padding:6px 10px;margin-top:8px!important}
+ .dots{margin:4px 0 6px}
+ .stat{margin:8px 0}.stat strong{font-size:22px}
+ .board td{padding:4px 6px}
+ #bq-img{width:128px!important;height:80px!important}
+}
+@media (max-width:350px){
+ .ov{padding-left:10px;padding-right:10px}
+ .box{padding-left:14px;padding-right:14px}
+ .lrow>span{flex-basis:54px;font-size:14px}
+ .chip{padding:2px 9px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -110,7 +138,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="hud">
     <div class="pill"><span id="m">0</span> m</div>
     <div class="pill clock" id="clock" aria-label="Tijd">0:00</div>
-    <div class="pill lives" id="lives" aria-label="Levens">❤️❤️❤️</div>
+    <div class="pill lives" id="lives" aria-label="Hartjes">❤️❤️❤️</div>
   </div>
   <div class="prog" id="prog" aria-hidden="true">
     <svg class="peak" viewBox="0 0 40 30"><path d="M3 29 17 9l5 6 4-5 11 19z" fill="#8a8f96"/><path d="M17 9l-5 7 3 2 2-3 3 3 2-3zM26 10l-3 4 2 1 2-2 2 2z" fill="#fff"/><path d="M20 12V1" stroke="#3b3b3b" stroke-width="1.6"/><path d="M20.5 1.5l8 3-8 3z" fill="#c8202c"/></svg>
@@ -119,6 +147,7 @@ canvas{display:block;width:100%;height:100%}
 
   <div class="ov on" id="start">
     <div class="box">
+      <button class="snd" type="button" aria-label="Geluid uit" aria-pressed="false">🔊</button>
       <h1>Klim de Ben Nevis!</h1>
       <p>De wandelaar loopt vanzelf het zigzagpad op. <strong>Tik op het scherm om te springen!</strong> Je hebt 3 hartjes. Onderweg rust je uit in een bothy en beantwoord je quizvragen.</p>
       <label class="name" for="pname">Wat is je naam?</label>
@@ -153,6 +182,15 @@ canvas{display:block;width:100%;height:100%}
     </div>
   </div>
 
+  <div class="ov" id="pause">
+    <div class="box" role="dialog" aria-labelledby="pa-t">
+      <button class="snd" type="button" aria-label="Geluid uit" aria-pressed="false">🔊</button>
+      <h2 id="pa-t">Even pauze ⏸️</h2>
+      <p>Het spel staat stil. Tik op Verder als je weer wilt klimmen.</p>
+      <button class="btn" id="pa-go" type="button">Verder</button>
+    </div>
+  </div>
+
   <div class="ov" id="over">
     <div class="box" role="dialog" aria-labelledby="ov-t">
       <h2 id="ov-t">Alle hartjes op! 💔</h2>
@@ -175,18 +213,19 @@ canvas{display:block;width:100%;height:100%}
     </div>
   </div>
 </div>
+<div id="rotate" aria-live="polite"><span>📱</span>Draai je telefoon rechtop om te spelen</div>
 
 <script>
 {
 /* =========================================================
-   QUIZVRAGEN — later invullen (50 of meer).
+   QUIZVRAGEN — elke bothy kiest er willekeurig 2 die nog niet geweest zijn.
    Per vraag: q = de vraag, a = de antwoorden.
    Het EERSTE antwoord is altijd het goede; in het spel
    wordt de volgorde door elkaar gehusseld.
    img: "haggis" toont een plaatje van de haggis bij de vraag.
    f = het weetje dat na het antwoord verschijnt.
    ========================================================= */
-const POOL=[{"q": "Wat is de hoofdstad van Schotland?", "a": ["Edinburgh", "Glasgow", "Londen"], "f": "In Edinburgh vergadert het Schotse parlement, in een bijzonder gebouw vlak bij een oud paleis."}, {"q": "Hoe ziet de Schotse vlag eruit?", "a": ["Blauw met een wit schuin kruis", "Rood met een wit schuin kruis", "Groen met een geel schuin kruis"], "f": "De Schotse vlag heet de Saltire. Het is een van de oudste vlaggen die nog steeds gebruikt worden."}, {"q": "Wat is het nationale dier van Schotland?", "a": ["De eenhoorn", "De leeuw", "Het hert"], "f": "Op oude Schotse wapens draagt de eenhoorn een gouden ketting. Volgens verhalen is hij zo sterk dat alleen een ketting hem kan tegenhouden."}, {"q": "Hoe heet de Schotse rok die mannen dragen?", "a": ["Een kilt", "Een sarong", "Een tutu"], "f": "Een kilt heeft geen zakken. Daarom draag je er een tasje voor je buik bij: de sporran."}, {"q": "Welk muziekinstrument is heel bekend in Schotland?", "a": ["De doedelzak", "De accordeon", "De trompet"], "f": "Doedelzakspelers spelen vaak samen in een band met trommels, natuurlijk in een kilt."}, {"q": "Welk monster zou in Loch Ness wonen?", "a": ["Nessie", "Bigfoot", "Yeti"], "f": "Loch Ness is ongeveer 230 meter diep. De Domtoren van Utrecht zou er twee keer in passen!"}, {"q": "Wat gooien sterke mannen bij de Schotse Highland Games?", "a": ["Een boomstam", "Een koelkast", "Een autoband"], "f": "Dat heet de 'caber toss'. De boomstam moet over de kop gaan en recht voor je neerkomen."}, {"q": "Welk Schots koekje is gemaakt van boter, suiker en bloem?", "a": ["Shortbread", "Longbread", "Biscuit"], "f": "Shortbread wordt vaak verkocht in een blik met een tartanpatroon. Het is een populair cadeautje uit Schotland."}, {"q": "Hoe heet het ruitjespatroon van een kilt?", "a": ["Tartan", "Tweed", "Paisley"], "f": "Veel Schotse families, de clans, hebben hun eigen tartan met eigen kleuren."}, {"q": "Wat betekent het Schotse woord 'loch'?", "a": ["Meer", "Berg", "Bos"], "f": "In Loch Ness zit meer water dan in alle meren van Engeland en Wales bij elkaar."}, {"q": "Wat betekent het Schotse woord 'glen'?", "a": ["Dal", "Eiland", "Kasteel"], "f": "Glen Nevis is het dal onderaan de Ben Nevis, waar het wandelpad begint."}, {"q": "Welk dier is dit?", "a": ["Een haggis", "Een hamster", "Een cavia"], "img": "haggis", "f": "Volgens een Schots grapje rent de haggis rond in de bergen. In het echt is haggis een gerecht!"}, {"q": "Welke bloem is het symbool van Schotland?", "a": ["De distel", "De tulp", "De zonnebloem"], "f": "Volgens een oude legende stapte een vijand op een distel en schreeuwde zo hard dat de Schotten gewaarschuwd waren."}, {"q": "Bij welk land hoort Schotland?", "a": ["Het Verenigd Koninkrijk", "Ierland", "Noorwegen"], "f": "Bij voetbal doet Schotland wel mee als eigen land, met een eigen Schots elftal."}, {"q": "Wat is de grootste stad van Schotland?", "a": ["Glasgow", "Edinburgh", "Aberdeen"], "f": "Glasgow ligt aan de rivier de Clyde. Vroeger werden daar heel veel grote schepen gebouwd."}, {"q": "Hoeveel eilanden heeft Schotland?", "a": ["Bijna 800", "Bijna 400", "Bijna 1200"], "f": "Maar op minder dan 100 van die eilanden wonen mensen. Op sommige wonen alleen vogels en zeehonden."}, {"q": "Wat eten veel Schotten als ontbijt?", "a": ["Pap van havermout", "Pannenkoeken met stroop", "Rijst met bonen"], "f": "In Schotland is er zelfs een wedstrijd voor de lekkerste pap. De winnaar krijgt een gouden roerstokje."}, {"q": "Hoe heet het Schotse oudejaarsfeest?", "a": ["Hogmanay", "Kingsday", "Dramday"], "f": "Met Hogmanay is er vuurwerk, en om middernacht zingen mensen samen het lied 'Auld Lang Syne'."}, {"q": "Welke oude taal spreken sommige Schotten naast Engels?", "a": ["Gaelisch", "Frans", "Fries"], "f": "Op verkeersborden in de Hooglanden staan plaatsnamen vaak in het Engels én in het Gaelisch."}, {"q": "Hoe zeg je 'hallo' in het Schots-Gaelisch?", "a": ["Halò", "Hola", "Hej"], "f": "Wil je iemand bedanken? In het Gaelisch zeg je dan 'tapadh leat'. Dat spreek je uit als 'tappa let'."}, {"q": "Met welk geld betaal je in Schotland?", "a": ["Het pond", "De euro", "De dollar"], "f": "Schotse banken drukken hun eigen bankbiljetten, met andere plaatjes dan de biljetten in Engeland."}, {"q": "Waar staat het kasteel van Edinburgh op?", "a": ["Een oude vulkaanrots", "Een eiland in zee", "Houten palen"], "f": "Bij het kasteel wordt elke dag, behalve op zondag, om 1 uur 's middags een kanon afgeschoten."}, {"q": "Hoe hoog is de Ben Nevis?", "a": ["1345 meter", "345 meter", "5345 meter"], "f": "Op de top ligt vaak sneeuw tot ver in het voorjaar, en meestal hangt er mist."}, {"q": "Wat betekent 'Ben' in een Schotse bergnaam?", "a": ["Berg", "Meer", "Rots"], "f": "De Ben Nevis is de hoogste 'Ben', maar er zijn er nog veel meer, zoals Ben Lomond en Ben Macdui."}, {"q": "Wat is een bothy?", "a": ["Een gratis berghut", "Een Schotse soep", "Een soort schoen"], "f": "In een bothy is meestal geen stroom en geen kraanwater. Je neemt zelf eten, een slaapzak en kaarsen mee."}, {"q": "Waarom maakt het pad op de Ben Nevis zigzags?", "a": ["Omdat het dan minder steil is", "Omdat de tocht dan langer duurt", "Omdat de schapen dat willen"], "f": "Het pad heet de Pony Track. Vroeger brachten pony's over dit pad spullen naar het weerstation op de top."}, {"q": "Bij welk stadje ligt de Ben Nevis?", "a": ["Fort William", "Edinburgh", "Inverness"], "f": "Fort William wordt ook wel de 'outdoorhoofdstad' van Groot-Brittannië genoemd."}, {"q": "Wat staat er op de top van de Ben Nevis?", "a": ["De resten van een weerstation", "De resten van een kasteel", "De resten van een vuurtoren"], "f": "Van 1883 tot 1904 woonden en werkten er mensen in een weerstation op de top, zelfs in de winter!"}, {"q": "Hoe heet een stapel stenen die wandelaars langs het pad maken?", "a": ["Een cairn", "Een hunebed", "Een dam"], "f": "Wandelaars leggen soms een steentje op een cairn. Zo'n stapel helpt ook om de weg te vinden in de mist."}, {"q": "Hoe noemen Schotten een berg die hoger is dan 914 meter?", "a": ["Een Munro", "Een Nessie", "Een Highlander"], "f": "Er zijn 282 Munro's in Schotland. Mensen die ze allemaal beklimmen heten 'Munro-baggers'."}, {"q": "Hoe vaak past de Vaalserberg (hoogste punt van Nederland) in de Ben Nevis?", "a": ["Ruim 4 keer", "Ruim 2 keer", "Ruim 8 keer"], "f": "De Vaalserberg is 322 meter hoog. Bovenop kun je in drie landen tegelijk staan: Nederland, België en Duitsland."}, {"q": "Wat was de Ben Nevis ongeveer 400 miljoen jaar geleden?", "a": ["Een vulkaan", "Een meer", "Een gletsjer"], "f": "Van die vulkaan zie je nu niets meer. IJs, regen en wind hebben de berg in miljoenen jaren een andere vorm gegeven."}, {"q": "Wat ligt er ongeveer halverwege het pad naar de top?", "a": ["Een klein meertje", "Een supermarkt", "Een treinstation"], "f": "Het meertje halverwege heet Lochan Meall an t-Suidhe. Probeer dat maar eens uit te spreken!"}, {"q": "Welke koe heeft lang rood haar dat voor haar ogen hangt?", "a": ["De Schotse hooglander", "De lakenvelder", "De zwartbonte koe"], "f": "Schotse hooglanders kunnen goed tegen kou, regen en wind en leven het hele jaar buiten."}, {"q": "Welk dier zie je het meest in de Schotse bergen?", "a": ["Schapen", "Geiten", "Haggissen"], "f": "In Schotland wonen meer schapen dan mensen! Ze lopen vaak los over de heuvels."}, {"q": "Waarom hebben schapen soms een gekleurde stip op hun vacht?", "a": ["Zodat de boer weet welke van hem zijn", "Omdat ze naar een feestje gaan", "Omdat ze ziek zijn"], "f": "Schapen worden één keer per jaar geschoren. Van hun wol worden bijvoorbeeld truien en kilts gemaakt."}, {"q": "Welk klein paardje komt van de Schotse eilanden?", "a": ["De shetlandpony", "De eenhoorn", "De zebra"], "f": "Shetlandpony's krijgen in de winter een dikke vacht, zodat ze tegen de koude wind op de eilanden kunnen."}, {"q": "Welke zeedieren kun je vaak aan de Schotse kust zien?", "a": ["Zeehonden", "IJsberen", "Pinguïns"], "f": "Zeehonden kunnen lang onder water blijven: soms wel 20 minuten!"}, {"q": "Wat eet een steenarend graag?", "a": ["Hazen en konijnen", "Bessen en noten", "Gras"], "f": "Een steenarend kan veel scherper zien dan een mens. Hij ziet zijn eten al van kilometers ver."}, {"q": "Wat is het grootste wilde landdier van Groot-Brittannië?", "a": ["Het edelhert", "Het wilde zwijn", "De bruine beer"], "f": "In de herfst brullen de mannetjesherten heel hard om indruk te maken. Dat heet de bronst."}, {"q": "Wat gebeurt er elk jaar met het gewei van een mannetjeshert?", "a": ["Het valt af en groeit opnieuw", "Het verkleurt", "Het blijft altijd hetzelfde"], "f": "Een nieuw gewei groeit heel snel. Eerst zit er een zacht laagje overheen dat op fluweel lijkt."}, {"q": "Hoe breed kunnen de vleugels van een steenarend worden?", "a": ["Ongeveer 2 meter", "Ongeveer 3 meter", "Ongeveer 6 meter"], "f": "Steenarenden bouwen hun nest hoog op een rots en gebruiken hetzelfde nest vaak jarenlang."}, {"q": "Welk dier krijgt in de winter een witte vacht?", "a": ["De berghaas", "De koe", "Het schaap"], "f": "Een berghaas kan heel hard rennen: wel 60 kilometer per uur!"}, {"q": "Welke vogel wordt in de winter wit in de bergen?", "a": ["Het sneeuwhoen", "De ekster", "De merel"], "f": "Het sneeuwhoen heeft zelfs veertjes op zijn poten, een soort ingebouwde sneeuwschoenen."}, {"q": "Welke vogel met een kleurige snavel broedt aan de Schotse kust?", "a": ["De papegaaiduiker", "De flamingo", "De pinguïn"], "f": "Een papegaaiduiker kan wel tien visjes tegelijk in zijn snavel vasthouden."}, {"q": "Welke kleur eekhoorn woont er nog veel in Schotland?", "a": ["Rood", "Zwart", "Groen"], "f": "De rode eekhoorn heeft plukjes haar op zijn oren, vooral in de winter."}, {"q": "Welke piepkleine mugjes kunnen je in de Schotse zomer flink steken?", "a": ["Midges", "Vlinders", "Motten"], "f": "Midges houden niet van wind en zon. Op een winderige dag heb je er dus weinig last van."}, {"q": "Hoe noemen Schotten de hooglander voor de grap?", "a": ["Hairy coo", "Big moo", "Happy coo"], "f": "Hooglanders hebben twee lagen haar: een zachte onderlaag die warm houdt en lange haren waar de regen vanaf glijdt."}, {"q": "Wat is een haggis?", "a": ["Een Schots gerecht", "Een diertje in de Schotse bergen", "Een Schotse dans"], "f": "Op 25 januari eten Schotten haggis tijdens Burns Night, het feest voor de dichter Robert Burns."}];
+const POOL=[{"q": "Wat is de hoofdstad van Schotland?", "a": ["Edinburgh", "Glasgow", "Londen"], "f": "In Edinburgh vergadert het Schotse parlement, in een bijzonder gebouw vlak bij een oud paleis."}, {"q": "Hoe ziet de Schotse vlag eruit?", "a": ["Blauw met een wit schuin kruis", "Rood met een wit schuin kruis", "Groen met een geel schuin kruis"], "f": "De Schotse vlag heet de Saltire. Het is een van de oudste vlaggen die nog steeds gebruikt worden."}, {"q": "Wat is het nationale dier van Schotland?", "a": ["De eenhoorn", "De leeuw", "Het hert"], "f": "Op oude Schotse wapens draagt de eenhoorn een gouden ketting. Volgens verhalen is hij zo sterk dat alleen een ketting hem kan tegenhouden."}, {"q": "Hoe heet de Schotse rok die mannen dragen?", "a": ["Een kilt", "Een sarong", "Een tutu"], "f": "Een kilt heeft geen zakken. Daarom draag je er een tasje voor je buik bij: de sporran."}, {"q": "Welk muziekinstrument is heel bekend in Schotland?", "a": ["De doedelzak", "De accordeon", "De trompet"], "f": "Doedelzakspelers spelen vaak samen in een band met trommels, natuurlijk in een kilt."}, {"q": "Welk monster zou in Loch Ness wonen?", "a": ["Nessie", "Bigfoot", "Yeti"], "f": "Loch Ness is ongeveer 230 meter diep. De Domtoren van Utrecht zou er twee keer in passen!"}, {"q": "Wat gooien sterke mannen bij de Schotse Highland Games?", "a": ["Een boomstam", "Een koelkast", "Een autoband"], "f": "Dat heet de 'caber toss'. De boomstam moet over de kop gaan en recht voor je neerkomen."}, {"q": "Welk Schots koekje is gemaakt van boter, suiker en bloem?", "a": ["Shortbread", "Longbread", "Biscuit"], "f": "Shortbread wordt vaak verkocht in een blik met een tartanpatroon. Het is een populair cadeautje uit Schotland."}, {"q": "Hoe heet het ruitjespatroon van een kilt?", "a": ["Tartan", "Tweed", "Paisley"], "f": "Veel Schotse families, de clans, hebben hun eigen tartan met eigen kleuren."}, {"q": "Wat betekent het Schotse woord 'loch'?", "a": ["Meer", "Berg", "Bos"], "f": "In Loch Ness zit meer water dan in alle meren van Engeland en Wales bij elkaar."}, {"q": "Wat betekent het Schotse woord 'glen'?", "a": ["Dal", "Eiland", "Kasteel"], "f": "Glen Nevis is het dal onderaan de Ben Nevis, waar het wandelpad begint."}, {"q": "Welk dier is dit?", "a": ["Een haggis", "Een hamster", "Een cavia"], "img": "haggis", "f": "Volgens een Schots grapje rent de haggis rond in de bergen. In het echt is haggis een gerecht!"}, {"q": "Welke bloem is het symbool van Schotland?", "a": ["De distel", "De tulp", "De zonnebloem"], "f": "Volgens een oude legende stapte een vijand op een distel en schreeuwde zo hard dat de Schotten gewaarschuwd waren."}, {"q": "Bij welk land hoort Schotland?", "a": ["Het Verenigd Koninkrijk", "Ierland", "Noorwegen"], "f": "Bij voetbal doet Schotland wel mee als eigen land, met een eigen Schots elftal."}, {"q": "Wat is de grootste stad van Schotland?", "a": ["Glasgow", "Edinburgh", "Aberdeen"], "f": "Glasgow ligt aan de rivier de Clyde. Vroeger werden daar heel veel grote schepen gebouwd."}, {"q": "Hoeveel eilanden heeft Schotland?", "a": ["Bijna 800", "Bijna 400", "Bijna 1200"], "f": "Maar op minder dan 100 van die eilanden wonen mensen. Op sommige wonen alleen vogels en zeehonden."}, {"q": "Wat eten veel Schotten als ontbijt?", "a": ["Pap van havermout", "Pannenkoeken met stroop", "Rijst met bonen"], "f": "In Schotland is er zelfs een wedstrijd voor de lekkerste pap. De winnaar krijgt een gouden roerstokje."}, {"q": "Hoe heet het Schotse oudejaarsfeest?", "a": ["Hogmanay", "Kingsday", "Dramday"], "f": "Met Hogmanay is er vuurwerk, en om middernacht zingen mensen samen het lied 'Auld Lang Syne'."}, {"q": "Welke oude taal spreken sommige Schotten naast Engels?", "a": ["Gaelisch", "Frans", "Fries"], "f": "Op verkeersborden in de Hooglanden staan plaatsnamen vaak in het Engels én in het Gaelisch."}, {"q": "Hoe zeg je 'hallo' in het Schots-Gaelisch?", "a": ["Halò", "Hola", "Hej"], "f": "Wil je iemand bedanken? In het Gaelisch zeg je dan 'tapadh leat'. Dat spreek je uit als 'tappa let'."}, {"q": "Met welk geld betaal je in Schotland?", "a": ["Het pond", "De euro", "De dollar"], "f": "Schotse banken drukken hun eigen bankbiljetten, met andere plaatjes dan de biljetten in Engeland."}, {"q": "Waar staat het kasteel van Edinburgh op?", "a": ["Een oude vulkaanrots", "Een eiland in zee", "Houten palen"], "f": "Bij het kasteel wordt elke dag, behalve op zondag, om 1 uur 's middags een kanon afgeschoten."}, {"q": "Hoe hoog is de Ben Nevis?", "a": ["1345 meter", "345 meter", "5345 meter"], "f": "Op de top ligt vaak sneeuw tot ver in het voorjaar, en meestal hangt er mist."}, {"q": "Wat betekent 'Ben' in een Schotse bergnaam?", "a": ["Berg", "Meer", "Rots"], "f": "De Ben Nevis is de hoogste 'Ben', maar er zijn er nog veel meer, zoals Ben Lomond en Ben Macdui."}, {"q": "Wat is een bothy?", "a": ["Een gratis berghut", "Een Schotse soep", "Een soort schoen"], "f": "In een bothy is meestal geen stroom en geen kraanwater. Je neemt zelf eten, een slaapzak en kaarsen mee."}, {"q": "Waarom maakt het pad op de Ben Nevis zigzags?", "a": ["Omdat het dan minder steil is", "Omdat de tocht dan langer duurt", "Omdat de schapen dat willen"], "f": "Het pad heet de Pony Track. Vroeger brachten pony's over dit pad spullen naar het weerstation op de top."}, {"q": "Bij welk stadje ligt de Ben Nevis?", "a": ["Fort William", "Edinburgh", "Inverness"], "f": "Fort William wordt ook wel de 'outdoorhoofdstad' van Groot-Brittannië genoemd."}, {"q": "Wat staat er op de top van de Ben Nevis?", "a": ["De resten van een weerstation", "De resten van een kasteel", "De resten van een vuurtoren"], "f": "Van 1883 tot 1904 woonden en werkten er mensen in een weerstation op de top, zelfs in de winter!"}, {"q": "Hoe heet een stapel stenen die wandelaars langs het pad maken?", "a": ["Een cairn", "Een hunebed", "Een dam"], "f": "Wandelaars leggen soms een steentje op een cairn. Zo'n stapel helpt ook om de weg te vinden in de mist."}, {"q": "Hoe noemen Schotten een berg die hoger is dan 914 meter?", "a": ["Een Munro", "Een Nessie", "Een Highlander"], "f": "Er zijn 282 Munro's in Schotland. Mensen die ze allemaal beklimmen heten 'Munro-baggers'."}, {"q": "Hoe vaak past de Vaalserberg (hoogste punt van Nederland) in de Ben Nevis?", "a": ["Ruim 4 keer", "Ruim 2 keer", "Ruim 8 keer"], "f": "De Vaalserberg is 322 meter hoog. Bovenop kun je in drie landen tegelijk staan: Nederland, België en Duitsland."}, {"q": "Wat was de Ben Nevis ongeveer 400 miljoen jaar geleden?", "a": ["Een vulkaan", "Een meer", "Een gletsjer"], "f": "Van die vulkaan zie je nu niets meer. IJs, regen en wind hebben de berg in miljoenen jaren een andere vorm gegeven."}, {"q": "Wat ligt er ongeveer halverwege het pad naar de top?", "a": ["Een klein meertje", "Een supermarkt", "Een treinstation"], "f": "Het meertje halverwege heet Lochan Meall an t-Suidhe. Probeer dat maar eens uit te spreken!"}, {"q": "Welke koe heeft lang rood haar dat voor haar ogen hangt?", "a": ["De Schotse hooglander", "De lakenvelder", "De zwartbonte koe"], "f": "Schotse hooglanders kunnen goed tegen kou, regen en wind en leven het hele jaar buiten."}, {"q": "Welk dier zie je het meest in de Schotse bergen?", "a": ["Schapen", "Geiten", "Haggissen"], "f": "In Schotland wonen meer schapen dan mensen! Ze lopen vaak los over de heuvels."}, {"q": "Waarom hebben schapen soms een gekleurde stip op hun vacht?", "a": ["Zodat de boer weet welke van hem zijn", "Omdat ze naar een feestje gaan", "Omdat ze ziek zijn"], "f": "Schapen worden één keer per jaar geschoren. Van hun wol worden bijvoorbeeld truien en kilts gemaakt."}, {"q": "Welk klein paardje komt van de Schotse eilanden?", "a": ["De shetlandpony", "De eenhoorn", "De zebra"], "f": "Shetlandpony's krijgen in de winter een dikke vacht, zodat ze tegen de koude wind op de eilanden kunnen."}, {"q": "Welke zeedieren kun je vaak aan de Schotse kust zien?", "a": ["Zeehonden", "IJsberen", "Pinguïns"], "f": "Zeehonden kunnen lang onder water blijven: soms wel 20 minuten!"}, {"q": "Wat eet een steenarend graag?", "a": ["Hazen en konijnen", "Bessen en noten", "Gras"], "f": "Een steenarend kan veel scherper zien dan een mens. Hij ziet zijn eten al van kilometers ver."}, {"q": "Wat is het grootste wilde landdier van Groot-Brittannië?", "a": ["Het edelhert", "Het wilde zwijn", "De bruine beer"], "f": "In de herfst brullen de mannetjesherten heel hard om indruk te maken. Dat heet de bronst."}, {"q": "Wat gebeurt er elk jaar met het gewei van een mannetjeshert?", "a": ["Het valt af en groeit opnieuw", "Het verkleurt", "Het blijft altijd hetzelfde"], "f": "Een nieuw gewei groeit heel snel. Eerst zit er een zacht laagje overheen dat op fluweel lijkt."}, {"q": "Hoe breed kunnen de vleugels van een steenarend worden?", "a": ["Ongeveer 2 meter", "Ongeveer 3 meter", "Ongeveer 6 meter"], "f": "Steenarenden bouwen hun nest hoog op een rots en gebruiken hetzelfde nest vaak jarenlang."}, {"q": "Welk dier krijgt in de winter een witte vacht?", "a": ["De berghaas", "De koe", "Het schaap"], "f": "Een berghaas kan heel hard rennen: wel 60 kilometer per uur!"}, {"q": "Welke vogel wordt in de winter wit in de bergen?", "a": ["Het sneeuwhoen", "De ekster", "De merel"], "f": "Het sneeuwhoen heeft zelfs veertjes op zijn poten, een soort ingebouwde sneeuwschoenen."}, {"q": "Welke vogel met een kleurige snavel broedt aan de Schotse kust?", "a": ["De papegaaiduiker", "De flamingo", "De pinguïn"], "f": "Een papegaaiduiker kan wel tien visjes tegelijk in zijn snavel vasthouden."}, {"q": "Welke kleur eekhoorn woont er nog veel in Schotland?", "a": ["Rood", "Zwart", "Groen"], "f": "De rode eekhoorn heeft plukjes haar op zijn oren, vooral in de winter."}, {"q": "Welke piepkleine beestjes prikken je in de Schotse zomer?", "a": ["Midges", "Lieveheersbeestjes", "Vlinders"], "f": "Midges houden niet van wind en zon. Op een winderige dag heb je er dus weinig last van."}, {"q": "Hoe noemen Schotten de hooglander voor de grap?", "a": ["Hairy coo", "Big moo", "Happy coo"], "f": "Hooglanders hebben twee lagen haar: een zachte onderlaag die warm houdt en lange haren waar de regen vanaf glijdt."}, {"q": "Wat is een haggis?", "a": ["Een Schots gerecht", "Een diertje in de Schotse bergen", "Een Schotse dans"], "f": "Op 25 januari eten Schotten haggis tijdens Burns Night, het feest voor de dichter Robert Burns."}];
 const PER_BOTHY=2;
 
 /* ---------- instellingen ---------- */
@@ -299,8 +338,8 @@ function drawProgFace(){const c=$("pme").getContext("2d");if(!c)return;c.clearRe
 function drawLives(){$("lives").textContent="❤️".repeat(Math.max(0,S.lives))+"🤍".repeat(LIVES-Math.max(0,S.lives))}
 
 /* ---------- invoer ---------- */
-function jump(){if(state!="play")return;const A=S.anim;if(A&&A.waitTap&&!A.climb){A.climb=true;A.ct=0;A.waitTap=false;return}
-  if(S.air||A||S.bothy)return;S.air=true;S.vz=JV;S.jumps++}
+function jump(){if(state!="play")return;const A=S.anim;if(A&&A.waitTap&&!A.climb){A.climb=true;A.ct=0;A.waitTap=false;SFX.jump();return}
+  if(S.air||A||S.bothy)return;S.air=true;S.vz=JV;S.jumps++;SFX.jump()}
 cv.addEventListener("pointerdown",e=>{e.preventDefault();jump()});
 addEventListener("keydown",e=>{if((e.key==" "||e.key=="ArrowUp")&&state=="play"){e.preventDefault();jump()}});
 
@@ -345,7 +384,7 @@ function update(f,now){
     if(o.st=="fly"){o.e-=2.3*f*(seg.ice?1.6:1);const d=o.e-S.s;
       if(!S.air&&!S.anim&&d<70&&d>-30)S.duck=true;
       if(!o.hit&&!S.anim&&Math.abs(d)<18&&S.z>6&&S.i>0){o.hit=true;o.st="carry";const x=px(S.i,S.s),y=py(S.i,S.s)-S.z;S.air=false;S.vz=0;S.z=0;
-        S.anim={k:"carry",t:0,o,from:S.i,to:S.i-1,s2:clamp(L-S.s,8,L-8),x,y0:y,y1:py(S.i-1,clamp(L-S.s,8,L-8))};toast("Hup! Opgepakt door de steenarend.","Hint: spring de volgende keer niet in zijn klauwen.")}
+        S.anim={k:"carry",t:0,o,from:S.i,to:S.i-1,s2:clamp(L-S.s,8,L-8),x,y0:y,y1:py(S.i-1,clamp(L-S.s,8,L-8))};SFX.whoosh();toast("Hup! Opgepakt door de steenarend.","Hint: spring de volgende keer niet in zijn klauwen.")}
       if(d<-40){o.st="away";o.t=0}}
     else{o.t=(o.t||0)+f;o.e-=2.3*f;if(o.t>60)o.st="gone"}}  for(const o of seg.obs){if(o.k!="goat")continue;
     if(o.state=="idle"&&!S.anim){const d=o.s-S.s,clear=!seg.obs.some(p=>p!==o&&p.s+(p.w||24)>S.s-6&&p.s<o.s);
@@ -438,13 +477,13 @@ function evUpdate(f,now){
   if(i==EV.piper&&P.st=="idle"&&.55*L-s<140){P.st="play";playPipes()}
   if(P.st=="play"){P.t+=f;if(Math.random()<.06*f){const[x,y]=W(EV.piper,.55*L);fx(x+rnd(-10,14),y-70,"note",{vx:rnd(-.4,.4),vy:-rnd(.5,.9)})}
     if(!P.gave&&i==EV.piper&&s>.55*L-6){P.gave=true;
-      if(S.lives<LIVES){S.lives++;drawLives();const[x,y]=W(EV.piper,.55*L);fx(x,y-80,"heart",{vy:-1.2});toast("Doedelzakmuziek! 🎶","De doedelzakspeler geeft je een extra hartje.")}
+      if(S.lives<LIVES){S.lives++;drawLives();SFX.heart();const[x,y]=W(EV.piper,.55*L);fx(x,y-80,"heart",{vy:-1.2});toast("Doedelzakmuziek! 🎶","De doedelzakspeler geeft je een extra hartje.")}
       else toast("Doedelzakmuziek! 🎶","De doedelzakspeler speelt een liedje voor je.")}
     if(P.t>420)P.st="done"}
   // cairn: steentje erop leggen
   for(const ci of EV.cairn){const C=E.cairn[ci];
     if(i==ci&&!C.done&&s>.42*L-8){C.done=true;C.fly={t:0,x0:px(i,s)+dirOf(i)*8,y0:py(i,s)-50}}
-    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;const[x,y]=W(ci,.42*L);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
+    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;SFX.tick();const[x,y]=W(ci,.42*L);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
   // Nessie in het meertje
   const N2=E.loch;if(i==EV.loch&&N2.st=="wait"&&s>40)N2.st="up";if(N2.st=="up"){N2.t+=f;if(N2.t>150)N2.st="done"}
   // caber toss
@@ -458,7 +497,7 @@ function evUpdate(f,now){
   const D=E.deer;
   if(i==EV.deer&&D.st=="idle"){
     if(free&&Math.abs(D.s-s)<16&&S.z<30){D.st="fling";D.t=0;const[x,y]=W(i,s);S.air=false;S.z=0;
-      S.anim={k:"launch",t:0,o:null,from:i,to:i+1,s2:L-s,x,y0:y,y1:py(i+1,L-s)};toast("Woesj!","Het edelhert lanceert je een pad omhoog!")}
+      S.anim={k:"launch",t:0,o:null,from:i,to:i+1,s2:L-s,x,y0:y,y1:py(i+1,L-s)};SFX.boing();toast("Woesj!","Het edelhert lanceert je een pad omhoog!")}
     else if(s>D.s+20){D.st="leave";D.t=0}}
   if(D.st=="fling"){D.t+=f;if(D.t>30){D.st="leave";D.t=0}}
   if(D.st=="leave"){D.t+=f;if(D.t>70)D.st="gone"}
@@ -468,7 +507,7 @@ function evUpdate(f,now){
   if(G2.st=="fly"||G2.st=="hover"||G2.st=="away"){G2.t+=f}
   if(G2.st=="fly"&&G2.t>40)G2.st="hover";
   if(G2.st=="hover"){const[cx,cy]=capPos();const hx=px(i,clamp(s,0,L)),hy=py(i,clamp(s,0,L))-S.z-78;
-    if(i==EV.gust&&S.air&&Math.abs(hx-cx)<22&&Math.abs(hy-cy)<26){G2.st="done";S.capOn=true;for(let k=0;k<6;k++)fx(hx,hy,"spark",{vx:rnd(-1.4,1.4),vy:rnd(-1.6,-.2)})}
+    if(i==EV.gust&&S.air&&Math.abs(hx-cx)<22&&Math.abs(hy-cy)<26){G2.st="done";S.capOn=true;SFX.good();for(let k=0;k<6;k++)fx(hx,hy,"spark",{vx:rnd(-1.4,1.4),vy:rnd(-1.6,-.2)})}
     else if(i!=EV.gust||s>G2.cs+34){G2.st="away";G2.t=0}}
   if(G2.st=="away"&&G2.t>60)G2.st="lost";
   // eenhoorn
@@ -487,7 +526,26 @@ function uniPos(){const i=EV.unicorn,x0=x0Of(i)+dirOf(i)*70,y0=(yOnSeg(i,x0)+yOn
 
 /* ---- geluid: korte doedelzakmelodie (zelfgemaakt), alleen na een tik ---- */
 function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume()}catch(e){AC=null}}
-function playPipes(){if(!AC)return;try{
+let SND=true;try{SND=localStorage.getItem("bn-snd")!=="0"}catch(e){}
+function syncSnd(){document.querySelectorAll(".snd").forEach(b=>{b.textContent=SND?"🔊":"🔇";b.setAttribute("aria-label",SND?"Geluid uit":"Geluid aan");b.setAttribute("aria-pressed",String(!SND))})}
+function toggleSnd(){SND=!SND;try{localStorage.setItem("bn-snd",SND?"1":"0")}catch(e){}syncSnd();if(SND){initAudio();SFX.good()}}
+function tone(f0,f1,dur,type,vol,delay){if(!AC||!SND)return;try{if(AC.state!="running")AC.resume();
+  const t=AC.currentTime+.01+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"triangle";
+  o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.06,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.03)}catch(e){}}
+const SFX={
+  jump:()=>tone(380,640,.11,"triangle",.045),
+  hurt:()=>{tone(320,120,.32,"sawtooth",.035);tone(160,70,.3,"triangle",.06)},
+  good:()=>{tone(660,0,.12,"triangle",.07);tone(990,0,.2,"triangle",.07,.1)},
+  bad:()=>{tone(330,0,.14,"triangle",.07);tone(233,0,.28,"triangle",.07,.13)},
+  heart:()=>{tone(784,0,.1,"triangle",.06);tone(1175,0,.18,"triangle",.06,.09)},
+  whoosh:()=>tone(900,200,.45,"sine",.05),
+  boing:()=>tone(220,880,.32,"triangle",.06),
+  tick:()=>tone(1400,0,.05,"square",.02),
+  over:()=>[392,330,262].forEach((f,k)=>tone(f,0,k==2?.5:.2,"triangle",.07,k*.2)),
+  win:()=>[523,659,784,1047].forEach((f,k)=>tone(f,0,k==3?.6:.16,"triangle",.08,k*.15))};
+function playPipes(){if(!AC||!SND)return;try{
   const t0=AC.currentTime+.05,dur=4.6,out=AC.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(.09,t0+.4);out.gain.setValueAtTime(.09,t0+dur-.6);out.gain.linearRampToValueAtTime(0,t0+dur);
   const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2400;lp.connect(out);out.connect(AC.destination);
   for(const[fq,v]of [[110,.35],[220,.22]]){const o=AC.createOscillator();o.type="sawtooth";o.frequency.value=fq;const g=AC.createGain();g.gain.value=v;o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+dur)}
@@ -496,14 +554,6 @@ function playPipes(){if(!AC)return;try{
 }catch(e){}}
 
 /* ---- tekenen van de ontmoetingen ---- */
-function drawRainbow(){
-  const wy=py(EV.loch+1,L*.5),cy=wy-S.cam+40,cx=VW*.52,R0=150;if(cy-R0>VH||cy<-20)return;
-  const cols=["#e8403a","#f39a2b","#f6d33c","#5cb85c","#3b8fd9","#6a4fb3"],n=40;ctx.lineWidth=6.5;ctx.lineCap="butt";
-  cols.forEach((c,k)=>{ctx.strokeStyle=c;const r=R0-k*6.2;
-    for(let q=0;q<n;q++){const a0=Math.PI+q/n*Math.PI,a1=Math.PI+(q+1)/n*Math.PI,mid=(q+.5)/n,edge=Math.min(mid,1-mid);
-      ctx.globalAlpha=.42*clamp(edge/.22,0,1);ctx.beginPath();ctx.arc(cx,cy,r,a0,a1+.004);ctx.stroke()}});
-  ctx.globalAlpha=1;
-}
 function evDrawBack(now){
   const vis=i=>{const y=y0Of(i)-S.cam;return y>-260&&y<VH+260};
   // meertje met Nessie
@@ -712,7 +762,7 @@ function drawUnicorn(x,y,f,U,now){
 /* ---------- animaties bij een leven verliezen ---------- */
 function startAnim(k,o,title){
   S.anim={k,o,t:0,s0:S.s,rot:0,sit:false,flat:0,hang:false,swim:false,dizzy:false};S.air=false;S.vz=0;S.z=0;
-  S.lives--;drawLives();
+  S.lives--;drawLives();SFX.hurt();
   toast(title,S.lives>0?`Je verliest een hartje. Nog ${S.lives} over!`:"Dat was je laatste hartje…");
 }
 function animTick(f){
@@ -762,7 +812,7 @@ function animTick(f){
 }
 function endAnim(){S.anim=null;S.z=0;S.air=false;if(S.lives<=0)gameOver()}
 function gameOver(){
-  state="over";S.anim=null;toastQ=[];hideToast();const k=S.check;
+  state="over";S.anim=null;toastQ=[];hideToast();SFX.over();const k=S.check;
   $("ov-go").textContent=k?"Verder vanaf de bothy":"Opnieuw vanaf beneden";
   $("ov-txt").textContent=k?"Je kunt verder klimmen vanaf de laatste bothy. Je tijd loopt dan gewoon door.":"Je kunt opnieuw beginnen onderaan deze berg. Je tijd loopt dan gewoon door.";
   $("over").classList.add("on");$("ov-go").focus()}
@@ -795,7 +845,7 @@ function win(){S.won=true;state="won";$("m").textContent="1.345";setProg(TOP_M);
   const tb=$("w-board");tb.innerHTML="";
   sc.slice(0,5).forEach((x,k)=>{const tr=document.createElement("tr");if(x===me)tr.className="me";
     for(const v of [k+1,x.n,fmt(x.t)]){const td=document.createElement("td");td.textContent=v;tr.appendChild(td)}tb.appendChild(tr)});
-  setTimeout(()=>{$("win").classList.add("on");hideToast()},1100);confetti()}
+  SFX.win();setTimeout(()=>{$("win").classList.add("on");hideToast()},1100);confetti()}
 
 /* ---------- bothy-quiz ---------- */
 let BQ=null;
@@ -853,8 +903,8 @@ function answer(good,btn){
   btn.classList.add(good?"good":"bad");BQ.res[BQ.idx]=good;
   document.querySelectorAll(".ans").forEach(b=>{if(b.dataset.ok)b.classList.add("good")});
   const Q=POOL[BQ.qs[BQ.idx]];
-  if(good){fb.textContent="Goed zo! 🎉";fb.className="fb good"}
-  else{BQ.wrong++;fb.innerHTML="";fb.append("Helaas, fout! Het goede antwoord is: ",Object.assign(document.createElement("strong"),{textContent:Q.a[0]}),". Je verliest een hartje tot de volgende bothy.");fb.className="fb bad"}
+  if(good){fb.textContent="Goed zo! 🎉";fb.className="fb good";SFX.good()}
+  else{BQ.wrong++;SFX.bad();fb.innerHTML="";fb.append("Helaas, fout! Het goede antwoord is: ",Object.assign(document.createElement("strong"),{textContent:Q.a[0]}),". Je verliest een hartje tot de volgende bothy.");fb.className="fb bad"}
   const w=$("bq-fact");w.hidden=!Q.f;w.innerHTML="";if(Q.f){w.textContent=Q.f}
   BQ.idx++;dots();
   const b=$("bq-next");b.textContent=BQ.idx<BQ.qs.length?"Volgende vraag":"Verder";b.hidden=false;b.onclick=askNext;b.focus();
@@ -1052,12 +1102,6 @@ function drawPath(i){
   ctx.fillStyle=mix([128,134,146],[230,236,242],s*.7);ctx.beginPath();ctx.roundRect(ex-14,ey-3,28,9,4);ctx.fill();
 }
 // gaten in het pad: de aarde-strook onder het pad weghalen
-function cutGaps(i){
-  for(const o of segs[i].obs){if(o.k!="ravine"&&o.k!="river")continue;
-    const xa=px(i,o.s),xb=px(i,o.s+o.w),ya=py(i,o.s)-S.cam,yb=py(i,o.s+o.w)-S.cam;
-    ctx.fillStyle=o.k=="ravine"?"#8f8478":"#5fb0e0";ctx.beginPath();ctx.moveTo(xa,ya-1);ctx.lineTo(xb,yb-1);ctx.lineTo(xb,yb+11);ctx.lineTo(xa,ya+11);ctx.fill()}
-}
-
 /* ---------- bothy (groot, deur waar je door kunt) ---------- */
 function drawBothy(k,now){
   const d=dirOf(k),dx=x0Of(k)+d*4,y=y0Of(k)-S.cam+7,st=BS[k],sn=snowAt(k*MPS);if(y<-20||y-240>VH)return;
@@ -1358,23 +1402,31 @@ function loop(now){
 let PNAME="";try{PNAME=localStorage.getItem("bn-name")||""}catch(e){}
 $("pname").value=PNAME;
 function start(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;PNAME=nm;try{localStorage.setItem("bn-name",nm)}catch(e){}
-  drawProgFace();setProg(0);initAudio();$("clock").textContent="0:00";["start","look","win","bothyOv","over"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
+  drawProgFace();setProg(0);initAudio();$("clock").textContent="0:00";["start","look","win","bothyOv","over","pause"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
 function toLook(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;
   $("start").classList.remove("on");$("look").classList.add("on");state="look";buildLook();requestAnimationFrame(lookTick);$("go").focus()}
-const LABEL={skin:"Huid",hair:"Haarkleur",len:"Haar",cap:"Petje",jacket:"Jas",pants:"Broek",pack:"Rugzak"};
+const LABEL={skin:"Huid",hair:"Haar",len:"Kapsel",cap:"Petje",jacket:"Jas",pants:"Broek",pack:"Rugzak"};
 function buildLook(){const box=$("lk-opts");box.innerHTML="";
   for(const k in OPT){const row=document.createElement("div");row.className="lrow";const lab=document.createElement("span");lab.textContent=LABEL[k];
     const w=document.createElement("div");w.setAttribute("role","group");w.setAttribute("aria-label",LABEL[k]);
     OPT[k].forEach(([name,val],i)=>{const b=document.createElement("button");b.type="button";const col=typeof val=="string"&&val[0]=="#";
       b.className=col?"sw":"chip";if(col){b.style.background=val;b.title=name;b.setAttribute("aria-label",name)}else b.textContent=name;
       b.setAttribute("aria-pressed",LOOK[k]==i);
-      b.onclick=()=>{LOOK[k]=i;w.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",j==i));try{localStorage.setItem("bn-look",JSON.stringify(LOOK))}catch(e){}};
+      b.onclick=()=>{LOOK[k]=i;drawProgFace();w.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",j==i));try{localStorage.setItem("bn-look",JSON.stringify(LOOK))}catch(e){}};
       w.appendChild(b)});
     row.append(lab,w);box.appendChild(row)}}
 function lookTick(t){if(state!="look")return;const cv=$("lk-c"),c=cv.getContext("2d");c.clearRect(0,0,300,300);
   c.save();c.translate(150,262);c.scale(2.3,2.3);drawHiker(c,-8,0,1,{ph:t/95,air:false,sq:0,now:t,alpha:1,anim:{}});c.restore();requestAnimationFrame(lookTick)}
 $("next").addEventListener("click",toLook);$("pname").addEventListener("keydown",e=>{if(e.key=="Enter")toLook()});
-$("go").addEventListener("click",start);$("ov-go").addEventListener("click",resume);$("ov-new").addEventListener("click",start);
+$("go").addEventListener("click",start);
+function pause(){if(state!="play")return;state="paused";$("pause").classList.add("on");$("pa-go").focus()}
+function unpause(){$("pause").classList.remove("on");state="play";lastT=performance.now();initAudio()}
+$("pa-go").addEventListener("click",unpause);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+addEventListener("pagehide",pause);addEventListener("blur",pause);
+const mqRot=matchMedia("(orientation:landscape) and (max-height:500px)");
+(mqRot.addEventListener?mqRot.addEventListener("change",e=>{if(e.matches)pause()}):mqRot.addListener(e=>{if(e.matches)pause()}));
+document.querySelectorAll(".snd").forEach(b=>b.addEventListener("click",toggleSnd));syncSnd();drawProgFace();$("ov-go").addEventListener("click",resume);$("ov-new").addEventListener("click",start);
 $("lk-back").addEventListener("click",()=>{$("look").classList.remove("on");$("start").classList.add("on");state="start";$("pname").focus()});
 $("again").addEventListener("click",()=>{$("win").classList.remove("on");$("start").classList.add("on");state="start";const i=$("pname");i.value=PNAME;i.select()});
 reset();requestAnimationFrame(t=>{lastT=t;loop(t)});

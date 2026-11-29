@@ -1066,9 +1066,11 @@ function drawUnicorn(x,y,f,U,now){
 }
 
 /* ---------- animaties bij een leven verliezen ---------- */
+// trillen (werkt op Android; iPhones ondersteunen het niet en doen dan niets)
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function startAnim(k,o,title){
   S.anim={k,o,t:0,s0:S.s,rot:0,sit:false,flat:0,hang:false,swim:false,dizzy:false};S.air=false;S.vz=0;S.z=0;
-  S.lives--;drawLives();SFX.hit(k,o);
+  S.lives--;drawLives();SFX.hit(k,o);buzz(S.lives>0?[90,50,130]:[160,60,160,60,260]);
   toast(title,S.lives>0?`Je verliest een hartje. Nog ${S.lives} over!`:"Dat was je laatste hartje…");
 }
 function animTick(f){

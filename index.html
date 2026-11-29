@@ -453,7 +453,7 @@ function setupEvents(){
 function setupIce(){
   for(const sg of segs)sg.ice=false;
   const ev=[EV.herd,EV.haggis,EV.loch,EV.piper,EV.caber,EV.deer,EV.deer+1,EV.gust,EV.unicorn,...EV.cairn];
-  const cand=segs.filter(sg=>sg.i>=BOTHY[2]&&sg.i<N-1&&!BOTHY.includes(sg.i)&&!ev.includes(sg.i)&&sg.obs.some(o=>o.k=="goat"||o.k=="rock")&&!sg.obs.some(o=>o.w));
+  const cand=segs.filter(sg=>sg.i>=BOTHY[2]&&sg.i<N-1&&!BOTHY.includes(sg.i)&&!ev.includes(sg.i)&&sg.obs.some(o=>o.k=="goat"||o.k=="rock")&&!sg.obs.some(o=>o.w||o.k=="cow"));
   shuffle(cand);const pickd=[];
   for(const sg of cand){if(pickd.length>=3)break;if(pickd.some(p=>Math.abs(p-sg.i)<3))continue;sg.ice=true;pickd.push(sg.i)}
   for(const sg of segs)for(const o of sg.obs){if(o.k=="bridge"){o.st="intact";o.t=0}if(o.k=="eagle")o.st="idle"}

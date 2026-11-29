@@ -28,7 +28,8 @@ body{font:17px/1.4 "Baloo 2",system-ui,sans-serif;color:var(--ink);-webkit-user-
 canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
 .pill{background:rgb(255 255 255/.94);border-radius:16px;padding:2px 14px;font-weight:800;font-size:30px;box-shadow:0 3px 10px rgb(0 0 0/.22);line-height:1.3}
-.pill.clock{font-size:22px;padding:5px 12px;font-variant-numeric:tabular-nums}
+.pill.clock{font-size:22px;padding:5px 12px 5px 10px;font-variant-numeric:tabular-nums;font-family:inherit;color:inherit;border:0;display:flex;align-items:center;gap:8px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.pz{width:13px;height:16px;border-left:4.5px solid currentColor;border-right:4.5px solid currentColor;box-sizing:border-box;opacity:.8}
 .name{display:block;font-weight:800;font-size:18px;margin:14px 0 6px;text-align:left}
 #pname{font:inherit;font-size:18px;width:100%;background:#fff;color:var(--ink);min-height:50px;border:3px solid #d5e0ea;border-radius:14px;padding:6px 14px}
 #pname:focus{outline:none;border-color:var(--accent)}
@@ -140,7 +141,7 @@ canvas{display:block;width:100%;height:100%}
   <canvas id="c"></canvas>
   <div class="hud">
     <div class="pill"><span id="m">0</span> m</div>
-    <div class="pill clock" id="clock" aria-label="Tijd">0:00</div>
+    <button class="pill clock" id="pausebtn" type="button" aria-label="Pauze"><span class="pz" aria-hidden="true"></span><span id="clock">0:00</span></button>
     <div class="pill lives" id="lives" aria-label="Hartjes">❤️❤️❤️</div>
   </div>
   <div class="prog" id="prog" aria-hidden="true">
@@ -193,6 +194,8 @@ canvas{display:block;width:100%;height:100%}
       <h2 id="pa-t">Even pauze ⏸️</h2>
       <p>Het spel staat stil. Tik op Verder als je weer wilt klimmen.</p>
       <button class="btn" id="pa-go" type="button">Verder</button>
+      <button class="btn alt" id="pa-new" type="button">Helemaal opnieuw</button>
+      <p class="small">Helemaal opnieuw = een nieuwe berg en je tijd begint weer bij 0:00.</p>
     </div>
   </div>
 
@@ -420,6 +423,9 @@ function camera(f){const A=S.anim,target=(A&&A.k=="launch"?lerp(A.y0,A.y1,clamp(
 /* ---------- bijzondere ontmoetingen (elk één keer per spel) ---------- */
 let EV={haggis:4,herd:7,piper:15,cairn:[17,36],loch:19,caber:25,deer:28,gust:39,unicorn:46}, WX={rain:[330,450],mist:[760,870]};
 let E=null, FX=[], RAIN=[], AC=null, FLY=null;
+// plek in de ruimte tussen pad i en het pad erboven (fr = hoe hoog in die ruimte)
+const FIGS={piper:70,haggis:92,caber:78,cairn:56};
+function gapXY(i,s,fr){const x=px(i,s),a=yOnSeg(i,x),b=yOnSeg(i+1,x);return[x,a-(a-b)*(fr==null?.38:fr)]}
 function clearF(i){for(const j of [i,i+1])if(segs[j])segs[j].obs=segs[j].obs.filter(o=>!(o.k=="river"||o.k=="fall"||o.k=="ravine"))}
 function setupEvents(){
   // elke keer een andere opstelling: plekken willekeurig binnen een passende hoogte, nooit vlak naast elkaar of bij een bothy
@@ -438,7 +444,7 @@ function setupEvents(){
   for(const i of [EV.haggis,EV.piper,EV.loch,EV.caber,EV.unicorn,...EV.cairn])clearF(i);
   // niets mag een figuurtje overlappen: obstakels rond de figuur op hetzelfde pad en het pad erboven weg
   const near=(i,s0,r)=>{const x=px(i,s0);for(const j of [i,i+1])if(segs[j])segs[j].obs=segs[j].obs.filter(o=>Math.abs(px(j,o.s+(o.w||0)/2)-x)>r)};
-  near(EV.haggis,.55*L,55);near(EV.piper,.55*L,55);near(EV.caber,.55*L,70);near(EV.cairn[0],.42*L,45);near(EV.cairn[1],.42*L,45);near(EV.unicorn,70,60);
+  near(EV.haggis,FIGS.haggis,55);near(EV.piper,FIGS.piper,55);near(EV.caber,FIGS.caber,60);near(EV.cairn[0],FIGS.cairn,45);near(EV.cairn[1],FIGS.cairn,45);near(EV.unicorn,70,60);
   {const i=EV.loch,x=x0Of(i)+dirOf(i)*62;for(const j of [i,i+1])segs[j].obs=segs[j].obs.filter(o=>Math.abs(px(j,o.s)-x)>80)}
   for(const sg of segs)for(const o of sg.obs)if(o.k=="goat"&&o.s<120){o.k="cow";delete o.home}
   E={}; evReset(0); E.unicorn.show=Math.random()<.5;
@@ -475,31 +481,31 @@ function evUpdate(f,now){
     if(sh.run){sh.s-=1.6*f;sh.leg+=f*.45}
     if(i==EV.herd&&sh.s>-8&&!sh.hit&&free&&Math.abs(sh.s-s)<14&&S.z<16){sh.hit=true;startAnim("trip",{s:sh.s},"Oeps! Gestruikeld over een schaap.")}})}
   // haggis verdwijnt in het gras
-  if(i==EV.haggis&&E.haggis.st=="idle"&&Math.abs(.55*L-s)<120){E.haggis.st="see";E.haggis.t=0;const[x,y]=W(i,.55*L);SFX.haggis(0,x,y)}
-  if(E.haggis.st=="see"){E.haggis.t+=f;if(E.haggis.t>40){E.haggis.st="back";E.haggis.t=0;const[x,y]=W(EV.haggis,.55*L);SFX.haggis(1,x,y)}}
+  if(i==EV.haggis&&E.haggis.st=="idle"&&Math.abs(FIGS.haggis-s)<130){E.haggis.st="see";E.haggis.t=0;const[x,y]=gapXY(i,FIGS.haggis);SFX.haggis(0,x,y)}
+  if(E.haggis.st=="see"){E.haggis.t+=f;if(E.haggis.t>40){E.haggis.st="back";E.haggis.t=0;const[x,y]=gapXY(EV.haggis,FIGS.haggis);SFX.haggis(1,x,y)}}
   if(E.haggis.st=="back"){E.haggis.t+=f;if(E.haggis.t>80){E.haggis.st="gone";E.haggis.t=0}}
   // doedelzakspeler
   const P=E.piper;
   if(i==EV.piper&&P.st=="idle"&&.55*L-s<140){P.st="play";playPipes()}
-  if(P.st=="play"){P.t+=f;if(Math.random()<.06*f){const[x,y]=W(EV.piper,.55*L);fx(x+rnd(-10,14),y-70,"note",{vx:rnd(-.4,.4),vy:-rnd(.5,.9)})}
-    if(!P.gave&&i==EV.piper&&s>.55*L-6){P.gave=true;
-      if(S.lives<LIVES){S.lives++;drawLives();SFX.heart();const[x,y]=W(EV.piper,.55*L);fx(x,y-80,"heart",{vy:-1.2});toast("Doedelzakmuziek! 🎶","De doedelzakspeler geeft je een extra hartje.")}
+  if(P.st=="play"){P.t+=f;if(Math.random()<.06*f){const[x,y]=gapXY(EV.piper,FIGS.piper);fx(x+rnd(-10,14),y-70,"note",{vx:rnd(-.4,.4),vy:-rnd(.5,.9)})}
+    if(!P.gave&&i==EV.piper&&s>FIGS.piper){P.gave=true;
+      if(S.lives<LIVES){S.lives++;drawLives();SFX.heart();const[x,y]=gapXY(EV.piper,FIGS.piper);fx(x,y-80,"heart",{vy:-1.2});toast("Doedelzakmuziek! 🎶","De doedelzakspeler geeft je een extra hartje.")}
       else toast("Doedelzakmuziek! 🎶","De doedelzakspeler speelt een liedje voor je.")}
     if(P.t>420)P.st="done"}
   // cairn: steentje erop leggen
   for(const ci of EV.cairn){const C=E.cairn[ci];
-    if(i==ci&&!C.done&&s>.42*L-8){C.done=true;C.fly={t:0,x0:px(i,s)+dirOf(i)*8,y0:py(i,s)-50}}
-    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;const[x,y]=W(ci,.42*L);SFX.clack(x,y);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
+    if(i==ci&&!C.done&&s>FIGS.cairn-8){C.done=true;C.fly={t:0,x0:px(i,s)+dirOf(i)*8,y0:py(i,s)-50}}
+    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;const[x,y]=gapXY(ci,FIGS.cairn);SFX.clack(x,y);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
   // Nessie in het meertje
   const N2=E.loch,lx=x0Of(EV.loch)+dirOf(EV.loch)*62,ly=(yOnSeg(EV.loch,lx)+yOnSeg(EV.loch+1,lx))/2;if(i==EV.loch&&N2.st=="wait"&&s>40){N2.st="up";SFX.nessie(lx,ly)}
   if(N2.st=="up"){const t0=N2.t;N2.t+=f;if(t0<112&&N2.t>=112)SFX.dive(lx,ly);if(N2.t>150)N2.st="done"}
   // caber toss
   const C=E.caber;
-  if(i==EV.caber&&C.st=="idle"&&s>8&&onG&&free){C.st="toss";const[x,y]=W(EV.caber,.86*L);SFX.grunt(x,y);SFX.whoosh(x,y,.25)}
+  if(i==EV.caber&&C.st=="idle"&&s>8&&onG&&free){C.st="toss";const[x,y]=gapXY(EV.caber,FIGS.caber);SFX.grunt(x,y);SFX.whoosh(x,y,.25)}
   if(C.st=="toss"){C.t+=f;if(C.t>=36){C.st="roll";C.log={s:.86*L,r:0,hit:false};const[x,y]=W(EV.caber,.86*L);SFX.thud(x,y,1.1)}}
   if(C.st=="roll"&&C.log){const lg=C.log;lg.s-=1.4*f;lg.r-=1.4*f/12;
     if(i==EV.caber&&!lg.hit&&free&&Math.abs(lg.s-s)<18&&S.z<22){lg.hit=true;startAnim("flat",lg,"Au! Platgerold door de boomstam.")}
-    if(lg.s<-40){C.log=null;C.st="cheer";const[x,y]=W(EV.caber,.86*L);SFX.cheer(x,y)}}
+    if(lg.s<-40){C.log=null;C.st="cheer";const[x,y]=gapXY(EV.caber,FIGS.caber);SFX.cheer(x,y)}}
   // edelhert: niet overheen gesprongen = gelanceerd naar het pad erboven
   const D=E.deer;
   if(i==EV.deer&&D.st=="idle"){
@@ -727,7 +733,7 @@ function surfAt(){const m=(S.i+clamp(S.s,0,L)/L)*MPS;return m<350?"soft":m<950?"
 
 /* ---- doedelzakspeler: drones en een eigen deuntje, harder als je dichtbij bent ---- */
 function playPipes(){if(!ON())return;try{
-  const t0=TM(.05),dur=6.9,[x,y]=W(EV.piper,.55*L),[v,p]=SPOT(x,y,650);
+  const t0=TM(.05),dur=6.9,[x,y]=gapXY(EV.piper,FIGS.piper),[v,p]=SPOT(x,y,650);
   const pg=GN(0),pan=AU.c.createStereoPanner?AU.c.createStereoPanner():null;pg.gain.setValueAtTime(0,t0);pg.gain.linearRampToValueAtTime(.3*v+.03,t0+.5);
   if(pan){pan.pan.value=p;pg.connect(pan);pan.connect(AU.sfx)}else pg.connect(AU.sfx);const rs=GN(.3);pg.connect(rs);rs.connect(AU.revIn);AU.pipe={g:pg,p:pan,end:t0+dur};
   const env=GN(0);env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(1,t0+.35);env.gain.setValueAtTime(1,t0+dur-.5);env.gain.linearRampToValueAtTime(0,t0+dur);env.connect(pg);
@@ -811,7 +817,7 @@ function audioTick(dtm){
   // edelhert brult als je dichtbij komt
   const D=E.deer;if(S.i==EV.deer&&D.st=="idle"&&!D.roared&&D.s-S.s<190){D.roared=true;const[x,y]=W(EV.deer,D.s);SFX.roar(x,y)}
   // doedelzak volgt je: zachter als je verder loopt
-  if(AU.pipe&&now<AU.pipe.end){const[x,y]=W(EV.piper,.55*L),[v,p]=SPOT(x,y,650);set(AU.pipe.g.gain,.3*v+.03,.3);if(AU.pipe.p)set(AU.pipe.p.pan,p,.3)}
+  if(AU.pipe&&now<AU.pipe.end){const[x,y]=gapXY(EV.piper,FIGS.piper),[v,p]=SPOT(x,y,650);set(AU.pipe.g.gain,.3*v+.03,.3);if(AU.pipe.p)set(AU.pipe.p.pan,p,.3)}
   // vogels: leeuweriken en wulpen laag, raven op de rotsen, sneeuwhoenders bovenin
   if(now>AU.bird){if(rain<.3&&mist<.5){if(m<420){Math.random()<.65?SFX.lark():SFX.curlew();AU.bird=now+rnd(4,9)}
       else if(m<950){SFX.raven();AU.bird=now+rnd(10,18)}else{if(Math.random()<.5)SFX.ptarmigan();AU.bird=now+rnd(12,22)}}else AU.bird=now+rnd(5,10)}
@@ -863,13 +869,13 @@ function evDrawBack(now){
     ctx.strokeStyle="rgba(255,255,255,.45)";ctx.lineWidth=1;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(x-20+k*22,y-2+k*3,10+Math.sin(now/400+k)*2,1.6,0,0,7);ctx.stroke()}
     const Nn=E.loch;if(Nn.st=="up"){const t=Nn.t,h=t<25?t/25:t<115?1:Math.max(0,1-(t-115)/35);drawNessie(x+8,y,h,now)}}
   // cairns naast het pad
-  for(const ci of EV.cairn)if(vis(ci)){const[x,y]=W(ci,.42*L);drawCairn(x+dirOf(ci)*2,y-S.cam-8,E.cairn[ci].n,ci)}
+  for(const ci of EV.cairn)if(vis(ci)){const[x,y]=gapXY(ci,FIGS.cairn);drawCairn(x+dirOf(ci)*2,y-S.cam-8,E.cairn[ci].n,ci)}
   // haggis
   if(vis(EV.haggis))drawHaggis(now);
   // doedelzakspeler op een rots
-  if(vis(EV.piper)){const[x,y]=W(EV.piper,.55*L);drawPiper(x,y-S.cam-30,-dirOf(EV.piper),E.piper.st=="play",now)}
+  if(vis(EV.piper)){const[x,y]=gapXY(EV.piper,FIGS.piper);drawPiper(x,y-S.cam-30,-dirOf(EV.piper),E.piper.st=="play",now)}
   // caber-man
-  if(vis(EV.caber)){const[x,y]=W(EV.caber,.55*L);drawCaberMan(x,y-S.cam-26,-dirOf(EV.caber),E.caber,now)}
+  if(vis(EV.caber)){const[x,y]=gapXY(EV.caber,FIGS.caber);drawCaberMan(x,y-S.cam-26,-dirOf(EV.caber),E.caber,now)}
   // eenhoorn
   if(E.unicorn.show&&E.unicorn.st!="gone"&&vis(EV.unicorn)){const[x,y]=uniPos();drawUnicorn(x,y-S.cam,-dirOf(EV.unicorn),E.unicorn,now)}
 }
@@ -883,13 +889,13 @@ function evDrawMid(now){
     ctx.save();ctx.globalAlpha=a;drawStag(x,y-2,-dirOf(i),D,now);ctx.restore()}
   // boomstam
   const C=E.caber;if(C.st=="roll"&&C.log){const i=EV.caber,[x,y]=W(i,C.log.s);drawLog(x,y-S.cam-12,C.log.r*dirOf(i))}
-  if(C.st=="toss"){const i=EV.caber,u=C.t/36,[x0,y0]=W(i,.55*L),[x1,y1]=W(i,.86*L);
+  if(C.st=="toss"){const i=EV.caber,u=C.t/36,[x0,y0]=gapXY(i,FIGS.caber),[x1,y1]=W(i,.86*L);
     const x=lerp(x0-dirOf(i)*4,x1,u),y=lerp(y0-80,y1-12,u)-Math.sin(u*Math.PI)*60-S.cam;
     ctx.save();ctx.translate(x,y);ctx.rotate(u*Math.PI*2.5);drawCaberPole(0,0);ctx.restore()}
 }
 function evDrawFront(now,hx,hy){
   // cairn-steentje dat vliegt
-  for(const ci of EV.cairn){const Cf=E.cairn[ci].fly;if(!Cf)continue;const u=Cf.t/34,[x1,y1]=W(ci,.42*L),ty=y1-8-E.cairn[ci].n*5-4;
+  for(const ci of EV.cairn){const Cf=E.cairn[ci].fly;if(!Cf)continue;const u=Cf.t/34,[x1,y1]=gapXY(ci,FIGS.cairn),ty=y1-8-E.cairn[ci].n*5-4;
     const x=lerp(Cf.x0,x1,u),y=lerp(Cf.y0,ty,u)-Math.sin(u*Math.PI)*30-S.cam;ctx.fillStyle="#8d8a82";ctx.beginPath();ctx.ellipse(x,y,4,3,0,0,7);ctx.fill()}
   // pet in de wind
   const G2=E.gust;if(G2.st=="fly"||G2.st=="hover"||G2.st=="away"){const[cx,cy]=capPos();ctx.save();ctx.globalAlpha=G2.st=="away"?clamp(1-G2.t/60,0,1):1;
@@ -922,7 +928,7 @@ function drawWalkingSheep(x,y,f,leg,now){ctx.save();ctx.translate(x,y);ctx.scale
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(13.4,-14.4,1,0,7);ctx.fill();ctx.restore()}
 function drawHaggis(now){
   // vooraanzicht van de haggis naast een graspol; als hij je ziet schuift hij langzaam achteruit het gras in
-  const i=EV.haggis,H=E.haggis,[bx,by]=W(i,.55*L),d=dirOf(i);
+  const i=EV.haggis,H=E.haggis,[bx,by]=gapXY(i,FIGS.haggis),d=dirOf(i);
   const gx=bx-d*30,gy=by-S.cam-20;               // graspol
   const back=H.st=="back"?clamp(H.t/70,0,1):H.st=="gone"?1:0, e=back*back*(3-2*back);
   const hx=lerp(bx+d*4,gx,e),hy=by-S.cam-21+e*3,sc=1.25*(1-e*.18);
@@ -1723,7 +1729,7 @@ $("next").addEventListener("click",toLook);$("pname").addEventListener("keydown"
 $("go").addEventListener("click",start);
 function pause(){if(state!="play")return;state="paused";audioSuspend();$("pause").classList.add("on");$("pa-go").focus()}
 function unpause(){$("pause").classList.remove("on");state="play";lastT=performance.now();initAudio()}
-$("pa-go").addEventListener("click",unpause);
+$("pa-go").addEventListener("click",unpause);$("pausebtn").addEventListener("click",()=>{if(state=="play"){initAudio();pause()}});$("pa-new").addEventListener("click",()=>{state="start";start()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();audioSuspend()}else if(state!="paused")audioResume()});
 addEventListener("pagehide",pause);addEventListener("blur",pause);
 const mqRot=matchMedia("(orientation:landscape) and (max-height:500px)");

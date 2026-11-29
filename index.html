@@ -68,7 +68,7 @@ canvas{display:block;width:100%;height:100%}
 .ov.on{display:flex}
 .box{position:relative;touch-action:manipulation;background:var(--card);border-radius:24px;padding:22px 20px;max-width:400px;width:100%;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.35);max-height:100%;overflow:auto}
 .box h1,.box h2{margin:0 0 6px;line-height:1.05;font-weight:800}
-.box h1{font-size:clamp(34px,10vw,46px);padding:0 30px}.box h2{font-size:30px}
+.box h1{font-size:clamp(34px,10vw,46px);padding:0 38px}.box h2{font-size:30px}
 .box p{margin:8px 0;color:var(--soft)}
 .how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0;font-size:12px;line-height:1.15}
 .how div{background:#eef3f7;border-radius:12px;padding:7px 2px}
@@ -100,6 +100,9 @@ canvas{display:block;width:100%;height:100%}
 .fb.good{color:#2b7a3b!important}.fb.bad{color:#b0161f!important}
 .fb.bad{font-size:17px;line-height:1.3}
 .fact{background:#fff;border:3px dashed #d8c6a8;border-radius:14px;padding:8px 12px;margin:10px 0 0!important;color:var(--ink)!important;font-size:16px;line-height:1.3}
+.mus{position:absolute;top:10px;left:10px;width:44px;height:44px;border-radius:50%;border:2px solid #d5e0ea;background:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0}
+.mus.off{opacity:.5}
+.mus.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:3px;margin-top:-1.5px;background:#c8202c;transform:rotate(-45deg);border-radius:2px}
 .snd{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:2px solid #d5e0ea;background:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0}
 #rotate{position:fixed;inset:0;display:none;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:#7fb4dc;color:#fff;font-weight:800;font-size:24px;text-align:center;padding:20px}
 #rotate span{font-size:54px}
@@ -147,6 +150,7 @@ canvas{display:block;width:100%;height:100%}
 
   <div class="ov on" id="start">
     <div class="box">
+      <button class="mus" type="button" aria-label="Muziek uit" aria-pressed="false">🎵</button>
       <button class="snd" type="button" aria-label="Geluid uit" aria-pressed="false">🔊</button>
       <h1>Klim de Ben Nevis!</h1>
       <p>De wandelaar loopt vanzelf het zigzagpad op. <strong>Tik op het scherm om te springen!</strong> Je hebt 3 hartjes. Onderweg rust je uit in een bothy en beantwoord je quizvragen.</p>
@@ -184,6 +188,7 @@ canvas{display:block;width:100%;height:100%}
 
   <div class="ov" id="pause">
     <div class="box" role="dialog" aria-labelledby="pa-t">
+      <button class="mus" type="button" aria-label="Muziek uit" aria-pressed="false">🎵</button>
       <button class="snd" type="button" aria-label="Geluid uit" aria-pressed="false">🔊</button>
       <h2 id="pa-t">Even pauze ⏸️</h2>
       <p>Het spel staat stil. Tik op Verder als je weer wilt klimmen.</p>
@@ -316,8 +321,8 @@ function streamPts(i,o){
 function rearm(from){
   if(typeof evReset=="function"&&E)evReset(from);
   for(let i=from;i<N;i++)for(const o of segs[i].obs){
-    if(o.k=="goat"){o.s=o.home;o.state="idle";o.hit=false;o.seen=0}
-    if(MOV(o.k))o.done=false;if(o.k=="eagle"){o.st="idle"}if(o.k=="bridge"){o.st="intact";o.t=0}
+    if(o.k=="goat"){o.s=o.home;o.state="idle";o.hit=false;o.seen=0;o.passedSnd=false}if(o.k=="cow"){o.mooed=false;o.jumped=false}
+    if(MOV(o.k))o.done=false;if(o.k=="eagle"){o.st="idle";o.passed=false}if(o.k=="bridge"){o.st="intact";o.t=0}
   }
   rocks=[];
 }
@@ -338,7 +343,7 @@ function drawProgFace(){const c=$("pme").getContext("2d");if(!c)return;c.clearRe
 function drawLives(){$("lives").textContent="❤️".repeat(Math.max(0,S.lives))+"🤍".repeat(LIVES-Math.max(0,S.lives))}
 
 /* ---------- invoer ---------- */
-function jump(){if(state!="play")return;const A=S.anim;if(A&&A.waitTap&&!A.climb){A.climb=true;A.ct=0;A.waitTap=false;SFX.jump();return}
+function jump(){if(state!="play")return;const A=S.anim;if(A&&A.waitTap&&!A.climb){A.climb=true;A.ct=0;A.waitTap=false;SFX.climb(A.k);return}
   if(S.air||A||S.bothy)return;S.air=true;S.vz=JV;S.jumps++;SFX.jump()}
 cv.addEventListener("pointerdown",e=>{e.preventDefault();jump()});
 addEventListener("keydown",e=>{if((e.key==" "||e.key=="ArrowUp")&&state=="play"){e.preventDefault();jump()}});
@@ -359,23 +364,24 @@ function update(f,now){
   if(S.anim)animTick(f);
   else{
     const ice=seg.ice,bal=S.bal>0&&!S.air,sp=bal?0:(S.air?AIR_WALK:WALK)*(ice?.6:1);if(bal)S.bal-=f;S.s+=sp*f;S.phase+=sp*f*(ice?.06:.09);
+    if(!S.air&&!bal){const st=Math.floor(S.phase/Math.PI);if(st!==S.stepN){S.stepN=st;SFX.step(ice?"ice":surfAt())}}
     if(ice&&!S.iceTold){S.iceTold=true;toast("Glad ijs!","Je glijdt en loopt langzaam, maar alles wat op je af komt gaat juist sneller!")}
-    if(S.air){S.vz-=G*f;S.z+=S.vz*f;if(S.z<=0){S.z=0;S.air=false;S.vz=0;S.squash=1;const st=seg.obs.find(o=>o.k=="steps"&&S.s>o.s+42&&S.s<o.s+78);if(st)S.bal=34}}
+    if(S.air){S.vz-=G*f;S.z+=S.vz*f;if(S.z<=0){S.z=0;S.air=false;S.vz=0;S.squash=1;const st=seg.obs.find(o=>o.k=="steps"&&S.s>o.s+42&&S.s<o.s+78);if(st){S.bal=34;SFX.stone(px(S.i,S.s),py(S.i,S.s))}else SFX.land()}}
     for(const o of seg.obs){
       if(o.k=="ravine"&&!S.air&&S.s>o.s+6&&S.s<o.s+o.w-6){startAnim("hang",o,"Oei, bijna in het ravijn!");break}
       if(o.k=="bridge"){
-        if(o.st=="intact"&&!S.air&&S.s>o.s-2&&S.s<o.s+o.w){o.st="crack";o.t=0}
+        if(o.st=="intact"&&!S.air&&S.s>o.s-2&&S.s<o.s+o.w){o.st="crack";o.t=0;SFX.crack(px(S.i,o.s+o.w/2),py(S.i,o.s+o.w/2))}
         if(o.st=="fallen"&&!S.air&&S.s>o.s+6&&S.s<o.s+o.w-6){startAnim("hang",o,"Krak! De sneeuwbrug zakt in.");break}}
       if(o.k=="steps"&&!S.air&&((S.s>o.s+5&&S.s<o.s+42)||(S.s>o.s+78&&S.s<o.s+o.w-5))){startAnim("splash",o,"Plons! Naast de stapsteen.");break}
-      if(o.k=="eagle"&&o.st=="idle"&&S.s>o.trig&&!S.air){o.st="fly";o.e=L+50;o.flap=0}
+      if(o.k=="eagle"&&o.st=="idle"&&S.s>o.trig&&!S.air){o.st="fly";o.e=L+50;o.flap=0;SFX.screech(px(S.i,L),py(S.i,L)-60)}
       if(o.k=="river"&&!S.air&&Math.abs(S.s-(o.s+o.w/2))<o.w/2-2){startAnim("splash",o,"Plons! In het water.");break}
       if(o.k=="cow"&&Math.abs(S.s-o.s)<20&&S.z<18){startAnim("trip",o,"Oeps! Gestruikeld over een hooglander.");break}
-      if((o.k=="rock"||o.k=="snow")&&!o.done&&S.s>o.trig&&!S.air){o.done=true;rocks.push({s:L-6,r:0,b:0,big:o.k=="snow"})}
+      if((o.k=="rock"||o.k=="snow")&&!o.done&&S.s>o.trig&&!S.air){o.done=true;rocks.push({s:L-6,r:0,b:0,big:o.k=="snow"});SFX.dislodge(px(S.i,L-6),py(S.i,L-6))}
     }
   }
   S.squash*=Math.pow(.82,f);
   // sneeuwbrug zakt in, ook als je er al op staat
-  for(const o of seg.obs)if(o.k=="bridge"&&o.st=="crack"){o.t+=f;if(o.t>16){o.st="fallen";o.t=0;
+  for(const o of seg.obs)if(o.k=="bridge"&&o.st=="crack"){o.t+=f;if(o.t>16){o.st="fallen";o.t=0;SFX.collapse(px(S.i,o.s+o.w/2),py(S.i,o.s+o.w/2));
     if(!S.anim&&!S.air&&S.s>o.s-2&&S.s<o.s+o.w)startAnim("hang",o,"Krak! De sneeuwbrug zakt in.")}}
   for(const sg of [segs[S.i]])for(const o of sg.obs)if(o.k=="bridge"&&o.st=="fallen")o.t+=f;
   // steenarend vliegt op hoofdhoogte: je bukt vanzelf, maar wie springt krijgt een trap
@@ -384,12 +390,12 @@ function update(f,now){
     if(o.st=="fly"){o.e-=2.3*f*(seg.ice?1.6:1);const d=o.e-S.s;
       if(!S.air&&!S.anim&&d<70&&d>-30)S.duck=true;
       if(!o.hit&&!S.anim&&Math.abs(d)<18&&S.z>6&&S.i>0){o.hit=true;o.st="carry";const x=px(S.i,S.s),y=py(S.i,S.s)-S.z;S.air=false;S.vz=0;S.z=0;
-        S.anim={k:"carry",t:0,o,from:S.i,to:S.i-1,s2:clamp(L-S.s,8,L-8),x,y0:y,y1:py(S.i-1,clamp(L-S.s,8,L-8))};SFX.whoosh();toast("Hup! Opgepakt door de steenarend.","Hint: spring de volgende keer niet in zijn klauwen.")}
+        S.anim={k:"carry",t:0,o,from:S.i,to:S.i-1,s2:clamp(L-S.s,8,L-8),x,y0:y,y1:py(S.i-1,clamp(L-S.s,8,L-8))};SFX.carry(x,y);toast("Hup! Opgepakt door de steenarend.","Hint: spring de volgende keer niet in zijn klauwen.")}
       if(d<-40){o.st="away";o.t=0}}
     else{o.t=(o.t||0)+f;o.e-=2.3*f;if(o.t>60)o.st="gone"}}  for(const o of seg.obs){if(o.k!="goat")continue;
     if(o.state=="idle"&&!S.anim){const d=o.s-S.s,clear=!seg.obs.some(p=>p!==o&&p.s+(p.w||24)>S.s-6&&p.s<o.s);
-      if(d>0&&d<135&&clear&&!S.air){o.state="seen";o.seen=0}}
-    if(o.state=="seen"){o.seen+=f;if(o.seen>14)o.state="run"}
+      if(d>0&&d<135&&clear&&!S.air){o.state="seen";o.seen=0;SFX.goat(px(S.i,o.s),py(S.i,o.s),0)}}
+    if(o.state=="seen"){o.seen+=f;if(o.seen>14){o.state="run";SFX.goat(px(S.i,o.s),py(S.i,o.s),1)}}
     if(o.state=="run"){o.s-=1.5*f*(seg.ice?1.6:1);o.leg=(o.leg||0)+f*.35;
       if(!o.hit&&!S.anim&&Math.abs(o.s-S.s)<20&&S.z<24){o.hit=true;startAnim("goat",o,"Mèèèh! Een boze geit.")}
       if(o.s<-40)o.state="gone"}
@@ -464,13 +470,13 @@ function evUpdate(f,now){
   const i=S.i,s=S.s,onG=!S.air,free=!S.anim;
   // kudde schapen loopt het pad af, op je af
   const H=E.herd;
-  if(H.st=="idle"&&((i==EV.herd-1&&s>L-110)||i==EV.herd))H.st="walk";
+  if(H.st=="idle"&&((i==EV.herd-1&&s>L-110)||i==EV.herd)){H.st="walk";const[x,y]=W(EV.herd,.86*L);SFX.bleat(x,y,1);SFX.bleat(x,y,1.2,.55)}
   if(H.st=="walk"){H.t+=f;H.sheep.forEach((sh,k)=>{if(!sh.run&&H.t>k*124)sh.run=true;
     if(sh.run){sh.s-=1.6*f;sh.leg+=f*.45}
     if(i==EV.herd&&sh.s>-8&&!sh.hit&&free&&Math.abs(sh.s-s)<14&&S.z<16){sh.hit=true;startAnim("trip",{s:sh.s},"Oeps! Gestruikeld over een schaap.")}})}
   // haggis verdwijnt in het gras
-  if(i==EV.haggis&&E.haggis.st=="idle"&&Math.abs(.55*L-s)<120){E.haggis.st="see";E.haggis.t=0}
-  if(E.haggis.st=="see"){E.haggis.t+=f;if(E.haggis.t>40){E.haggis.st="back";E.haggis.t=0}}
+  if(i==EV.haggis&&E.haggis.st=="idle"&&Math.abs(.55*L-s)<120){E.haggis.st="see";E.haggis.t=0;const[x,y]=W(i,.55*L);SFX.haggis(0,x,y)}
+  if(E.haggis.st=="see"){E.haggis.t+=f;if(E.haggis.t>40){E.haggis.st="back";E.haggis.t=0;const[x,y]=W(EV.haggis,.55*L);SFX.haggis(1,x,y)}}
   if(E.haggis.st=="back"){E.haggis.t+=f;if(E.haggis.t>80){E.haggis.st="gone";E.haggis.t=0}}
   // doedelzakspeler
   const P=E.piper;
@@ -483,35 +489,36 @@ function evUpdate(f,now){
   // cairn: steentje erop leggen
   for(const ci of EV.cairn){const C=E.cairn[ci];
     if(i==ci&&!C.done&&s>.42*L-8){C.done=true;C.fly={t:0,x0:px(i,s)+dirOf(i)*8,y0:py(i,s)-50}}
-    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;SFX.tick();const[x,y]=W(ci,.42*L);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
+    if(C.fly){C.fly.t+=f;if(C.fly.t>34){C.fly=null;C.n++;const[x,y]=W(ci,.42*L);SFX.clack(x,y);for(let k=0;k<6;k++)fx(x,y-8-C.n*5,"spark",{vx:rnd(-1.2,1.2),vy:rnd(-1.6,-.4)})}}}
   // Nessie in het meertje
-  const N2=E.loch;if(i==EV.loch&&N2.st=="wait"&&s>40)N2.st="up";if(N2.st=="up"){N2.t+=f;if(N2.t>150)N2.st="done"}
+  const N2=E.loch,lx=x0Of(EV.loch)+dirOf(EV.loch)*62,ly=(yOnSeg(EV.loch,lx)+yOnSeg(EV.loch+1,lx))/2;if(i==EV.loch&&N2.st=="wait"&&s>40){N2.st="up";SFX.nessie(lx,ly)}
+  if(N2.st=="up"){const t0=N2.t;N2.t+=f;if(t0<112&&N2.t>=112)SFX.dive(lx,ly);if(N2.t>150)N2.st="done"}
   // caber toss
   const C=E.caber;
-  if(i==EV.caber&&C.st=="idle"&&s>8&&onG&&free)C.st="toss";
-  if(C.st=="toss"){C.t+=f;if(C.t>=36){C.st="roll";C.log={s:.86*L,r:0,hit:false}}}
+  if(i==EV.caber&&C.st=="idle"&&s>8&&onG&&free){C.st="toss";const[x,y]=W(EV.caber,.86*L);SFX.grunt(x,y);SFX.whoosh(x,y,.25)}
+  if(C.st=="toss"){C.t+=f;if(C.t>=36){C.st="roll";C.log={s:.86*L,r:0,hit:false};const[x,y]=W(EV.caber,.86*L);SFX.thud(x,y,1.1)}}
   if(C.st=="roll"&&C.log){const lg=C.log;lg.s-=1.4*f;lg.r-=1.4*f/12;
     if(i==EV.caber&&!lg.hit&&free&&Math.abs(lg.s-s)<18&&S.z<22){lg.hit=true;startAnim("flat",lg,"Au! Platgerold door de boomstam.")}
-    if(lg.s<-40){C.log=null;C.st="cheer"}}
+    if(lg.s<-40){C.log=null;C.st="cheer";const[x,y]=W(EV.caber,.86*L);SFX.cheer(x,y)}}
   // edelhert: niet overheen gesprongen = gelanceerd naar het pad erboven
   const D=E.deer;
   if(i==EV.deer&&D.st=="idle"){
     if(free&&Math.abs(D.s-s)<16&&S.z<30){D.st="fling";D.t=0;const[x,y]=W(i,s);S.air=false;S.z=0;
-      S.anim={k:"launch",t:0,o:null,from:i,to:i+1,s2:L-s,x,y0:y,y1:py(i+1,L-s)};SFX.boing();toast("Woesj!","Het edelhert lanceert je een pad omhoog!")}
-    else if(s>D.s+20){D.st="leave";D.t=0}}
-  if(D.st=="fling"){D.t+=f;if(D.t>30){D.st="leave";D.t=0}}
+      S.anim={k:"launch",t:0,o:null,from:i,to:i+1,s2:L-s,x,y0:y,y1:py(i+1,L-s)};SFX.launch(x,y);toast("Woesj!","Het edelhert lanceert je een pad omhoog!")}
+    else if(s>D.s+20){D.st="leave";D.t=0;const[x,y]=W(i,D.s);SFX.gallop(x,y)}}
+  if(D.st=="fling"){D.t+=f;if(D.t>30){D.st="leave";D.t=0;const[x,y]=W(EV.deer,D.s);SFX.gallop(x,y)}}
   if(D.st=="leave"){D.t+=f;if(D.t>70)D.st="gone"}
   // windvlaag: pet vliegt weg (easter egg: spring om hem te vangen)
   const G2=E.gust;
-  if(i==EV.gust&&G2.st=="idle"&&S.capOn&&s>.3*L&&onG&&free){G2.st="fly";G2.t=0;G2.s0=s;G2.cs=Math.min(L-25,s+85);S.capOn=false}
+  if(i==EV.gust&&G2.st=="idle"&&S.capOn&&s>.3*L&&onG&&free){G2.st="fly";G2.t=0;G2.s0=s;G2.cs=Math.min(L-25,s+85);S.capOn=false;SFX.gust(px(i,s),py(i,s))}
   if(G2.st=="fly"||G2.st=="hover"||G2.st=="away"){G2.t+=f}
   if(G2.st=="fly"&&G2.t>40)G2.st="hover";
   if(G2.st=="hover"){const[cx,cy]=capPos();const hx=px(i,clamp(s,0,L)),hy=py(i,clamp(s,0,L))-S.z-78;
-    if(i==EV.gust&&S.air&&Math.abs(hx-cx)<22&&Math.abs(hy-cy)<26){G2.st="done";S.capOn=true;SFX.good();for(let k=0;k<6;k++)fx(hx,hy,"spark",{vx:rnd(-1.4,1.4),vy:rnd(-1.6,-.2)})}
-    else if(i!=EV.gust||s>G2.cs+34){G2.st="away";G2.t=0}}
+    if(i==EV.gust&&S.air&&Math.abs(hx-cx)<22&&Math.abs(hy-cy)<26){G2.st="done";S.capOn=true;SFX.catchCap();for(let k=0;k<6;k++)fx(hx,hy,"spark",{vx:rnd(-1.4,1.4),vy:rnd(-1.6,-.2)})}
+    else if(i!=EV.gust||s>G2.cs+34){G2.st="away";G2.t=0;SFX.windAway()}}
   if(G2.st=="away"&&G2.t>60)G2.st="lost";
   // eenhoorn
-  const U=E.unicorn;if(U.show&&i==EV.unicorn&&U.st=="idle"&&s>20)U.st="run";if(U.st=="run"){U.t+=f;if(Math.random()<.4*f)fx(...uniPos(),"spark",{vx:rnd(-1,1),vy:rnd(-1,.2)});if(U.t>80)U.st="gone"}
+  const U=E.unicorn;if(U.show&&i==EV.unicorn&&U.st=="idle"&&s>20){U.st="run";SFX.unicorn(...uniPos())}if(U.st=="run"){U.t+=f;if(Math.random()<.4*f)fx(...uniPos(),"spark",{vx:rnd(-1,1),vy:rnd(-1,.2)});if(U.t>80)U.st="gone"}
   // effecten + regen
   for(const q of FX){q.t+=f;q.x+=q.vx*f;q.y+=q.vy*f;if(q.type=="spark")q.vy+=.05*f}
   FX=FX.filter(q=>q.t<(q.type=="note"?90:q.type=="heart"?70:40));
@@ -524,34 +531,327 @@ function capPos(){const G2=E.gust,i=EV.gust;
 }
 function uniPos(){const i=EV.unicorn,x0=x0Of(i)+dirOf(i)*70,y0=(yOnSeg(i,x0)+yOnSeg(i+1,x0))/2;const u=E.unicorn.st=="run"?E.unicorn.t/80:0;return[x0-dirOf(i)*u*120,y0-u*90]}
 
-/* ---- geluid: korte doedelzakmelodie (zelfgemaakt), alleen na een tik ---- */
-function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume()}catch(e){AC=null}}
-let SND=true;try{SND=localStorage.getItem("bn-snd")!=="0"}catch(e){}
-function syncSnd(){document.querySelectorAll(".snd").forEach(b=>{b.textContent=SND?"🔊":"🔇";b.setAttribute("aria-label",SND?"Geluid uit":"Geluid aan");b.setAttribute("aria-pressed",String(!SND))})}
-function toggleSnd(){SND=!SND;try{localStorage.setItem("bn-snd",SND?"1":"0")}catch(e){}syncSnd();if(SND){initAudio();SFX.good()}}
-function tone(f0,f1,dur,type,vol,delay){if(!AC||!SND)return;try{if(AC.state!="running")AC.resume();
-  const t=AC.currentTime+.01+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"triangle";
-  o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.06,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.03)}catch(e){}}
-const SFX={
-  jump:()=>tone(380,640,.11,"triangle",.045),
-  hurt:()=>{tone(320,120,.32,"sawtooth",.035);tone(160,70,.3,"triangle",.06)},
-  good:()=>{tone(660,0,.12,"triangle",.07);tone(990,0,.2,"triangle",.07,.1)},
-  bad:()=>{tone(330,0,.14,"triangle",.07);tone(233,0,.28,"triangle",.07,.13)},
-  heart:()=>{tone(784,0,.1,"triangle",.06);tone(1175,0,.18,"triangle",.06,.09)},
-  whoosh:()=>tone(900,200,.45,"sine",.05),
-  boing:()=>tone(220,880,.32,"triangle",.06),
-  tick:()=>tone(1400,0,.05,"square",.02),
-  over:()=>[392,330,262].forEach((f,k)=>tone(f,0,k==2?.5:.2,"triangle",.07,k*.2)),
-  win:()=>[523,659,784,1047].forEach((f,k)=>tone(f,0,k==3?.6:.16,"triangle",.08,k*.15))};
-function playPipes(){if(!AC||!SND)return;try{
-  const t0=AC.currentTime+.05,dur=4.6,out=AC.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(.09,t0+.4);out.gain.setValueAtTime(.09,t0+dur-.6);out.gain.linearRampToValueAtTime(0,t0+dur);
-  const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2400;lp.connect(out);out.connect(AC.destination);
-  for(const[fq,v]of [[110,.35],[220,.22]]){const o=AC.createOscillator();o.type="sawtooth";o.frequency.value=fq;const g=AC.createGain();g.gain.value=v;o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+dur)}
-  const mel=[440,494,554,659,554,494,440,494,554,494,440,392,440];const ch=AC.createOscillator();ch.type="sawtooth";const cg=AC.createGain();cg.gain.value=.45;ch.connect(cg);cg.connect(lp);
-  mel.forEach((fq,k)=>ch.frequency.setValueAtTime(fq,t0+.35+k*.32));ch.start(t0+.35);ch.stop(t0+dur);
+/* =====================================================================
+   GELUID — alles wordt live gemaakt met Web Audio; er zijn geen geluidsbestanden.
+   Kanalen: effecten (sfx) en sfeer (amb) → master; muziek (mus) → duck → master.
+   Master → compressor (beschermt tegen te hard) → luidspreker. Eén gedeelde galm.
+   Dingen in de wereld klinken harder als ze dichtbij zijn en komen van links of rechts.
+   ===================================================================== */
+let SND=true,MUS=true;try{SND=localStorage.getItem("bn-snd")!=="0";MUS=localStorage.getItem("bn-mus")!=="0"}catch(e){}
+const AU={ok:false,off:0,bird:0},MUSV=.22;
+function initAudio(){try{
+  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();buildAudio(AC)}
+  if(AC.state!="running"&&state!="paused"&&!document.hidden)AC.resume();
+  if(MUS&&!MU.on)musicStart();
 }catch(e){}}
+function audioSuspend(){try{if(AC&&AC.state=="running")AC.suspend()}catch(e){}}
+function audioResume(){try{if(AC&&AC.state!="running")AC.resume()}catch(e){}}
+function buildAudio(c){
+  AU.c=c;
+  const C=c.createDynamicsCompressor();C.threshold.value=-18;C.knee.value=12;C.ratio.value=4;C.attack.value=.003;C.release.value=.25;C.connect(c.destination);
+  AU.master=GN(SND?1:0);AU.master.connect(C);
+  AU.sfx=GN(1);AU.sfx.connect(AU.master);
+  AU.amb=GN(1);AU.amb.connect(AU.master);
+  AU.duck=GN(1);AU.duck.connect(AU.master);
+  AU.mus=GN(MUS?MUSV:0);AU.mus.connect(AU.duck);
+  // galm: kunstmatige nagalm van ruis die uitsterft
+  const n=Math.floor(c.sampleRate*2.6),ir=c.createBuffer(2,n,c.sampleRate),fi=c.sampleRate*.008;
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)*(i<fi?i/fi:1)}
+  AU.rev=c.createConvolver();AU.rev.buffer=ir;AU.revIn=GN(1);AU.revIn.connect(AU.rev);const ro=GN(.5);AU.rev.connect(ro);ro.connect(AU.master);
+  const ms=GN(.55);AU.duck.connect(ms);ms.connect(AU.revIn); // muziek krijgt galm ná de volumeknop, zodat uit ook echt uit is
+  // ruis van 4 seconden: lang genoeg dat herhaling niet opvalt
+  const len=c.sampleRate*4,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.noise=b;
+  AU.flute=c.createPeriodicWave(new Float32Array([0,0,0,0,0]),new Float32Array([0,1,.16,.05,.02]));
+  buildAmb(c);AU.ok=true;AU.bird=c.currentTime+3;
+}
+/* ---- bouwstenen ---- */
+function TM(d){return AU.c.currentTime+.015+AU.off+(d||0)}
+function GN(v){const n=AU.c.createGain();n.gain.value=v;return n}
+function OSC(type,f){const n=AU.c.createOscillator();n.type=type;n.frequency.value=f;return n}
+function NZ(rate){const n=AU.c.createBufferSource();n.buffer=AU.noise;n.loop=true;n.playbackRate.value=rate||1;return n}
+function BIQ(type,f,Q){const n=AU.c.createBiquadFilter();n.type=type;n.frequency.value=f;if(Q!=null)n.Q.value=Q;return n}
+function RUN(n,t,d){if(n.buffer)n.start(t,Math.random()*3);else n.start(t);n.stop(t+d+.05)}
+// uitgang: volume, links/rechts en een beetje galm
+function OUT(vol,pan,rev,bus){const c=AU.c,g=GN(vol);let last=g;
+  if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);last=p}
+  last.connect(bus||AU.sfx);if(rev){const s=GN(rev);last.connect(s);s.connect(AU.revIn)}return g}
+// slag: snel aan, uitsterven
+function HIT(p,t,a,peak,d){p.setValueAtTime(0,t);p.linearRampToValueAtTime(peak,t+a);p.setTargetAtTime(0,t+a,Math.max(.005,(d-a)/4))}
+// toon: aan, vasthouden, uit
+function HOLD(p,t,a,peak,d,r){p.setValueAtTime(0,t);p.linearRampToValueAtTime(peak,t+a);p.setValueAtTime(peak,t+Math.max(a,d-r));p.linearRampToValueAtTime(0,t+d)}
+// waar is iets ten opzichte van de wandelaar: [volume, links/rechts]
+function SPOT(x,y,R){if(x==null||!S)return[1,0];const hx=px(S.i,clamp(S.s,0,L)),hy=py(S.i,clamp(S.s,0,L))-S.z;
+  const d=Math.hypot(x-hx,(y-hy)*1.15),v=clamp(1-d/(R||420),0,1);return[Math.pow(v,1.5),panX(x)]}
+const panX=x=>clamp((x-VW/2)/(VW/2),-1,1)*.6;
+const bumpW=(m,a,b,fd)=>clamp((m-a)/fd,0,1)*clamp((b-m)/fd,0,1);
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+// stem (dieren, wandelaar): zaagtand door klinkerfilters, met trilling (vibrato) en beving (tremolo)
+function VOICE(t,o,out){
+  const s=OSC(o.src||"sawtooth",o.f[0]),d=o.d,fr=[s];
+  if(o.sub){const s2=OSC("sine",o.f[0]),g2=GN(o.sub);fr.push(s2);s2.connect(g2);o._sub=g2}
+  for(const x of fr){x.frequency.setValueAtTime(o.f[0],t);if(o.f[1])x.frequency.linearRampToValueAtTime(o.f[1],t+d*(o.mid||.35));if(o.f[2])x.frequency.linearRampToValueAtTime(o.f[2],t+d)}
+  if(o.vib){const l=OSC("sine",o.vr||6),lg=GN(o.vib);l.connect(lg);for(const x of fr)lg.connect(x.frequency);RUN(l,t,d)}
+  const mix=GN(1);for(const[f,Q,gn]of o.form){const b=BIQ("bandpass",f,Q),gg=GN(gn);s.connect(b);b.connect(gg);gg.connect(mix)}
+  if(o._sub)o._sub.connect(mix);
+  if(o.nz){const n=NZ(),nb=BIQ("bandpass",o.nzf||1500,.8),ng=GN(o.nz);n.connect(nb);nb.connect(ng);ng.connect(mix);RUN(n,t,d)}
+  const env=GN(0);HOLD(env.gain,t,o.att||.04,1,d,o.rel||Math.min(.15,d*.4));mix.connect(env);let tail=env;
+  if(o.trem){const tg=GN(1-o.trem),l=OSC("sine",o.tr||10),lg=GN(o.trem);l.connect(lg);lg.connect(tg.gain);env.connect(tg);tail=tg;RUN(l,t,d)}
+  if(o.mouth){const lp=BIQ("lowpass",o.mouth[0],1);lp.frequency.setValueAtTime(o.mouth[0],t);lp.frequency.exponentialRampToValueAtTime(o.mouth[1],t+(o.mouthT||.1));
+    if(o.mouth[2])lp.frequency.exponentialRampToValueAtTime(o.mouth[2],t+d);tail.connect(lp);tail=lp}
+  tail.connect(out);for(const x of fr)RUN(x,t,d);
+}
+// ruisvlaag door een filter (wind, water, schrapen)
+function NOISE(t,d,type,f0,f1,Q,a,peak,out,f2){const n=NZ(),b=BIQ(type,f0,Q),g=GN(0);b.frequency.setValueAtTime(f0,t);
+  if(f1)b.frequency.exponentialRampToValueAtTime(f1,t+(f2?d*.45:d));if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);
+  HIT(g.gain,t,a,peak,d);n.connect(b);b.connect(g);g.connect(out);RUN(n,t,d)}
+// toonhoogte-glijder (plopjes, piepjes, bonk)
+function BLIP(t,type,f0,f1,d,peak,out,a){const o=OSC(type,f0),g=GN(0);o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+d*.8);
+  HIT(g.gain,t,a||.004,peak,d);o.connect(g);g.connect(out);RUN(o,t,d)}
+// belletje (glas/klok): grondtoon met niet-harmonische boventonen
+function BELL(t,f,peak,d,out){for(const[m,g]of [[1,1],[2.76,.28],[5.4,.08]])BLIP(t,"sine",f*m,0,d/(m>1?2:1),peak*g,out,.003)}
+function ON(){return AU.ok&&SND}
+
+/* ---- effecten ---- */
+const SFX={
+  // de wandelaar
+  jump(){if(!ON())return;const t=TM(),o=OUT(1.5);NOISE(t,.14,"bandpass",1200,3200,1.2,.02,.06,o);BLIP(t,"triangle",360,620,.11,.05,o)},
+  land(){if(!ON())return;SFX.step(segs[S.i].ice?"ice":surfAt(),1.7)},
+  step(kind,k){if(!ON())return;const t=TM(),v=(k||1)*rnd(.8,1.1),o=OUT(.5,panX(px(S.i,clamp(S.s,0,L)))*.5);
+    if(kind=="soft"){NOISE(t,.08,"lowpass",420,0,.7,.004,.16*v,o);BLIP(t,"sine",95,60,.06,.07*v,o)}
+    else if(kind=="stone"){NOISE(t,.05,"bandpass",rnd(1100,1500),0,1.6,.002,.15*v,o);NOISE(t,.06,"lowpass",380,0,.7,.003,.1*v,o)}
+    else if(kind=="snow"){for(const dt of [0,.022,.046])NOISE(t+dt,.035,"bandpass",rnd(2300,3800),0,.9,.002,.11*v,o)}
+    else if(kind=="ice"){NOISE(t,.03,"highpass",3600,0,.7,.001,.09*v,o);BLIP(t,"sine",2600,2200,.04,.02*v,o)}
+    else if(kind=="wood"){BLIP(t,"sine",170,120,.09,.16*v,o);NOISE(t,.05,"bandpass",700,0,2,.002,.09*v,o)}},
+  oof(d){if(!ON())return;VOICE(TM(d),{f:[250,175],d:.2,form:[[520,4,1.3],[950,5,.7],[2400,8,.15]],att:.012,mouth:[600,2500,700]},OUT(.28,0,.05))},
+  hup(d){if(!ON())return;VOICE(TM(d),{f:[215,250],d:.13,form:[[620,4,1.2],[1100,5,.7]],att:.01,nz:.2,nzf:1500},OUT(.22))},
+  // een hartje kwijt: geluid hangt af van wat er gebeurde
+  hit(k,o){if(!ON())return;const x=px(S.i,clamp(S.s,0,L)),y=py(S.i,clamp(S.s,0,L));
+    if(k=="trip"){SFX.thud(x,y,.8,.12);if(o&&o.k=="cow")SFX.moo(x,y,1,.25);else SFX.bleat(x,y,1.25,.2);SFX.oof(.1)}
+    else if(k=="goat"){SFX.bonk(x,y);SFX.goat(x,y,2,.18);SFX.thud(x,y,.6,.35);SFX.oof(.05)}
+    else if(k=="flat"){const log=E&&E.caber&&o===E.caber.log;if(log)SFX.knock(x,y,1.6);else SFX.crunch(x,y);SFX.squish(.08)}
+    else if(k=="hang"){if(o&&o.k=="bridge")SFX.pebbles(x,y,.1);else{SFX.scrape(x,y);SFX.pebbles(x,y,.15)}SFX.oof(.05)}
+    else if(k=="splash")SFX.splash(x,y,!(o&&o.k=="steps"))},
+  climb(k){if(!ON())return;const x=px(S.i,clamp(S.s,0,L)),y=py(S.i,clamp(S.s,0,L));
+    if(k=="hang"){SFX.scrape(x,y);SFX.hup(.15)}else{SFX.drips(x,y);SFX.hup(.1)}},
+  thud(x,y,k,d){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(d),o=OUT(v*(k||1),p,.08);BLIP(t,"sine",95,38,.32,.7,o);NOISE(t,.18,"lowpass",320,0,.7,.004,.45,o)},
+  bonk(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.1);BLIP(t,"sine",520,260,.16,.35,o);BLIP(t,"sine",1040,520,.08,.08,o);NOISE(t,.03,"bandpass",1800,0,2,.001,.2,o)},
+  crunch(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.08);NOISE(t,.3,"lowpass",1600,500,.8,.003,.55,o);BLIP(t,"sine",75,32,.35,.6,o);
+    for(let k=0;k<4;k++)NOISE(t+.02+k*.04,.03,"bandpass",rnd(1800,3200),0,3,.001,.25,o)},
+  squish(d){if(!ON())return;const t=TM(d),o=OUT(.5);BLIP(t,"triangle",480,110,.34,.16,o,.01)},
+  scrape(x,y,d){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(d),o=OUT(v,p,.05),n=NZ(),b=BIQ("bandpass",1700,1.1),g=GN(0);
+    g.gain.setValueAtTime(0,t);for(let k=0;k<8;k++)g.gain.linearRampToValueAtTime(rnd(.08,.3),t+.02+k*.035);g.gain.linearRampToValueAtTime(0,t+.32);
+    n.connect(b);b.connect(g);g.connect(o);RUN(n,t,.33)},
+  pebbles(x,y,d){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(d);
+    for(let k=0;k<7;k++){const o=OUT(v*(1-k/8),clamp(p+rnd(-.2,.2),-1,1),.25);NOISE(t+.08+k*.11+rnd(0,.05),.025,"bandpass",rnd(2500,4500),0,4,.001,.3,o)}},
+  splash(x,y,big){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.15),k=big?1:.65;
+    NOISE(t,big?.7:.45,"bandpass",2600,650,.6,.004,.6*k,o);BLIP(t,"sine",190,55,.28,.4*k,o);SFX.bubbles(x,y,8,.7,.15)},
+  bubbles(x,y,n,span,d){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(d),o=OUT(v,p,.2);for(let k=0;k<n;k++){const f=rnd(260,520);BLIP(t+rnd(0,span),"sine",f,f*2.3,.05,.09,o,.003)}},
+  drips(x,y){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(),o=OUT(v,p,.3);for(let k=0;k<5;k++){const f=rnd(900,1700);BLIP(t+.1+k*.12+rnd(0,.05),"sine",f,f*1.5,.05,.08,o,.002)}},
+  slosh(x,y){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(),o=OUT(v,p,.15);NOISE(t,.35,"lowpass",900,500,.7,.06,.12,o);SFX.bubbles(x,y,2,.3,.1)},
+  stone(x,y){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(),o=OUT(v,p,.1);BLIP(t,"sine",430,300,.07,.22,o);NOISE(t,.03,"bandpass",1300,0,2,.001,.12,o);NOISE(t+.03,.3,"lowpass",900,0,.7,.02,.08,o)},
+  crack(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.25);for(const dt of [0,.07,.16]){NOISE(t+dt,.03,"highpass",2600,0,.7,.001,.4,o);BLIP(t+dt,"sine",1900,900,.04,.1,o)}
+    const s=OSC("sawtooth",70),b=BIQ("bandpass",600,4),g=GN(0);HIT(g.gain,t+.05,.03,.18,.3);s.connect(b);b.connect(g);g.connect(o);RUN(s,t+.05,.3)},
+  collapse(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.2),n=NZ(),b=BIQ("lowpass",1400,.7),g=GN(0);
+    g.gain.setValueAtTime(0,t);for(let k=0;k<14;k++)g.gain.linearRampToValueAtTime(rnd(.1,.45)*(1-k/16),t+.02+k*.05);g.gain.linearRampToValueAtTime(0,t+.8);
+    n.connect(b);b.connect(g);g.connect(o);RUN(n,t,.8);BLIP(t,"sine",95,35,.45,.55,o)},
+  // dieren
+  bleat(x,y,hi,d){if(!ON())return;const[v,p]=SPOT(x,y,480);if(v<.01)return;const k=(hi||1)*rnd(.92,1.12);
+    VOICE(TM(d),{f:[275*k,330*k,285*k],d:rnd(.55,.8),form:[[650,5,1.3],[1750,7,1],[2600,9,.45]],vib:7*k,vr:6,trem:.45,tr:rnd(10,13),att:.05,mouth:[500,4500,2500]},OUT(.6*v,p,.15))},
+  goat(x,y,mood,d){if(!ON())return;const[v,p]=SPOT(x,y,500);if(v<.01)return;const k=rnd(.95,1.1),angry=mood>0;
+    VOICE(TM(d),{f:[420*k,(angry?510:470)*k,360*k],d:angry?.6:.42,form:[[900,6,1.3],[1350,8,.9],[2900,10,.55]],vib:14,vr:9,trem:.55,tr:rnd(15,18),att:.03,nz:angry?.25:.1,nzf:2000,mouth:[700,5000,2500]},OUT(.55*v,p,.15))},
+  moo(x,y,short,d){if(!ON())return;const[v,p]=SPOT(x,y,520);if(v<.01)return;const k=rnd(.92,1.08);
+    VOICE(TM(d),short?{f:[150*k,128*k,112*k],d:.6,form:[[300,2.5,1.6],[700,3,1],[1100,4,.4]],vib:2,vr:5,att:.05,mouth:[220,1000,350],mouthT:.12,sub:.5}
+      :{f:[100*k,132*k,96*k],d:1.5,form:[[300,2.5,1.6],[700,3,1],[1100,4,.4]],vib:2,vr:4.5,att:.12,mouth:[180,900,420],mouthT:.4,sub:.5},OUT(.42*v,p,.2))},
+  hoof(x,y,v0,kind){if(!ON())return;const[v,p]=SPOT(x,y,420),t=TM(),o=OUT(v*(v0||1),p,.05);
+    if(kind=="goat"){NOISE(t,.03,"bandpass",rnd(2200,2900),0,3,.001,.2,o);BLIP(t,"sine",600,400,.03,.05,o)}
+    else{NOISE(t,.04,"bandpass",rnd(1200,1700),0,2,.002,.12,o);BLIP(t,"sine",200,120,.04,.06,o)}},
+  screech(x,y){if(!ON())return;const[v,p]=SPOT(x,y,800),t=TM(),o=OUT(.3*v+.06,p,.35);
+    VOICE(t,{src:"sawtooth",f:[2600,3300],d:.13,form:[[3000,3,1],[6000,4,.3]],vib:60,vr:30,att:.01},o);
+    VOICE(t+.16,{src:"sawtooth",f:[3200,2900,2100],d:.65,form:[[2600,2.5,1],[5200,4,.25]],vib:90,vr:34,trem:.35,tr:38,att:.02,nz:.25,nzf:3000},o)},
+  flap(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v,p,.05);NOISE(t,.17,"lowpass",750,0,.8,.02,.32,o);NOISE(t,.12,"bandpass",300,0,1,.02,.12,o)},
+  whoosh(x,y,d){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(d);NOISE(t,.55,"bandpass",350,1500,1.3,.18,.5*v+.1,OUT(1,p,.1),450)},
+  carry(x,y){if(!ON())return;SFX.screech(x,y-90);for(let k=0;k<4;k++)SFX.flap2(x,y-90,.25+k*.3);SFX.whoosh(x,y,.4)},
+  flap2(x,y,d){if(!ON())return;const t=TM(d),o=OUT(.8);NOISE(t,.17,"lowpass",750,0,.8,.02,.32,o)},
+  roar(x,y){if(!ON())return;const[v,p]=SPOT(x,y,650);if(v<.01)return;
+    VOICE(TM(),{f:[92,108,70],d:1.4,form:[[280,2.5,1.5],[720,3.5,.9],[1400,5,.35]],trem:.5,tr:26,nz:.35,nzf:600,att:.18,mouth:[250,1400,500],mouthT:.3,sub:.4},OUT(.55*v,p,.25))},
+  snort(x,y,d){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(d),o=OUT(v,p,.1);NOISE(t,.16,"bandpass",1100,0,.7,.01,.35,o);NOISE(t+.22,.2,"bandpass",900,0,.7,.01,.3,o)},
+  launch(x,y){if(!ON())return;SFX.snort(x,y);SFX.roar(x,y);const t=TM(.15),o=OUT(.8);
+    const b=OSC("triangle",140),l=OSC("sine",18),lg=GN(40),g=GN(0);b.frequency.setValueAtTime(140,t);b.frequency.exponentialRampToValueAtTime(620,t+.4);l.connect(lg);lg.connect(b.frequency);HIT(g.gain,t,.01,.3,.45);b.connect(g);g.connect(o);RUN(b,t,.45);RUN(l,t,.45);
+    SFX.whoosh(x,y,.2)},
+  gallop(x,y){if(!ON())return;const[v,p]=SPOT(x,y,500);for(let k=0;k<4;k++)for(const dt of [0,.1,.2]){const t=TM(k*.42+dt),o=OUT(v*(1-k/5),clamp(p+k*.12*(p>=0?1:-1),-1,1));BLIP(t,"sine",110,50,.07,.3,o);NOISE(t,.04,"lowpass",450,0,.7,.002,.2,o)}},
+  haggis(phase,x,y){if(!ON())return;const[v,p]=SPOT(x,y,420),o=OUT(v,p,.15);
+    if(phase==0){for(let k=0;k<2;k++){const t=TM(k*.2+rnd(0,.03));BLIP(t,"sine",1500,2400,.09,.4,o,.01);BLIP(t+.09,"sine",2300,1800,.07,.32,o,.005)}}
+    else{const t=TM(),n=NZ(),b=BIQ("bandpass",4200,.9),g=GN(0);g.gain.setValueAtTime(0,t);for(let k=0;k<10;k++)g.gain.linearRampToValueAtTime(rnd(.08,.4),t+.03+k*.06);g.gain.linearRampToValueAtTime(0,t+.7);
+      n.connect(b);b.connect(g);g.connect(o);RUN(n,t,.7);for(let k=0;k<3;k++)BLIP(TM(.2+k*.25),"sine",2200,2900,.06,.22*(1-k/4),o,.005)}},
+  nessie(x,y){if(!ON())return;const[v,p]=SPOT(x,y,650);if(v<.01)return;const o=OUT(v,p,.4);SFX.bubbles(x,y,14,1.4,0);
+    NOISE(TM(),1.2,"lowpass",300,800,.7,.4,.08,o);
+    VOICE(TM(.5),{src:"triangle",f:[70,98,62],d:2.2,form:[[200,1.2,1.8],[500,2,.7]],vib:3,vr:3,att:.4,mouth:[150,600,250],mouthT:.6,sub:.7},OUT(.28*v,p,.6))},
+  dive(x,y){if(!ON())return;const[v,p]=SPOT(x,y,600);NOISE(TM(),.5,"bandpass",2000,600,.6,.006,.35*v,OUT(1,p,.2));SFX.bubbles(x,y,8,.8,.2)},
+  // mensen en dingen langs het pad
+  grunt(x,y){if(!ON())return;const[v,p]=SPOT(x,y,550);VOICE(TM(),{f:[170,150,120],d:.28,form:[[650,4,1.3],[1150,5,.7],[2500,7,.2]],att:.02,nz:.3,nzf:1200},OUT(.5*v,p,.1))},
+  knock(x,y,k){if(!ON())return;const[v,p]=SPOT(x,y,500),t=TM(),o=OUT(v*(k||1),p,.1);BLIP(t,"sine",230,170,.09,.2,o);NOISE(t,.035,"bandpass",900,0,3,.001,.15,o)},
+  cheer(x,y){if(!ON())return;const[v,p]=SPOT(x,y,600),o=OUT(v,p,.3),t=TM();BLIP(t,"sine",1700,2500,.14,.2,o,.02);BLIP(t+.2,"sine",2500,1500,.28,.2,o,.02);
+    for(let k=0;k<12;k++)NOISE(t+.1+k*rnd(.08,.14),.02,"bandpass",1400,0,1,.001,.4,o)},
+  clack(x,y){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(),o=OUT(v,p,.15);for(const[dt,k]of [[0,1],[.075,.55]]){NOISE(t+dt,.03,"bandpass",2400,0,4,.001,.9*k,o);BLIP(t+dt,"sine",1700,1650,.06,.2*k,o)}},
+  clackRoll(x,y,v0){if(!ON())return;const[v,p]=SPOT(x,y,420),t=TM();NOISE(t,.025,"bandpass",rnd(1500,2600),0,3,.001,.22*v0,OUT(v,p,.05))},
+  dislodge(x,y){if(!ON())return;const[v,p]=SPOT(x,y,700),t=TM(),o=OUT(.8*v+.3,p,.15);NOISE(t,.45,"lowpass",500,250,.7,.03,.35,o);for(let k=0;k<4;k++)NOISE(t+rnd(0,.35),.03,"bandpass",rnd(1800,2600),0,3,.001,.3,o)},
+  gust(x,y){if(!ON())return;const t=TM();NOISE(t,1.7,"bandpass",250,1500,1.2,.5,.55,OUT(1,0,.1),500);
+    const n=NZ(),b=BIQ("highpass",1800,.7),g=GN(0),l=OSC("sine",24),lg=GN(.5),tg=GN(.5);HIT(g.gain,t+.3,.05,.16,.9);l.connect(lg);lg.connect(tg.gain);n.connect(b);b.connect(g);g.connect(tg);tg.connect(OUT(1,panX(x)));RUN(n,t+.3,.9);RUN(l,t+.3,.9)},
+  windAway(){if(!ON())return;NOISE(TM(),1.2,"bandpass",900,300,1,.1,.25,OUT(1,0,.1))},
+  unicorn(x,y){if(!ON())return;const[v,p]=SPOT(x,y,650),o=OUT(.55*v+.1,p,.7),t=TM();[1047,1175,1319,1568,1760,2093,2349,2637].forEach((f,k)=>BELL(t+k*.07,f,.11,1.2,o));
+    NOISE(t,1.4,"highpass",7000,0,.7,.4,.06,o);for(let k=0;k<6;k++)NOISE(t+.5+k*.16,.02,"bandpass",2400,0,3,.001,.12*(1-k/7),o)},
+  creak(x,y,d){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(d),s=OSC("sawtooth",70),b=BIQ("bandpass",1100,5),g=GN(0),n=24,arr=new Float32Array(n);
+    for(let k=0;k<n;k++)arr[k]=rnd(45,95);s.frequency.setValueCurveAtTime(arr,t,.6);HOLD(g.gain,t,.05,.45,.6,.15);s.connect(b);b.connect(g);g.connect(OUT(v,p,.15));RUN(s,t,.6)},
+  door(x,y){if(!ON())return;const[v,p]=SPOT(x,y,450),t=TM(),o=OUT(v,p,.2);BLIP(t,"sine",125,70,.2,.22,o);NOISE(t,.1,"bandpass",500,0,1.5,.002,.15,o)},
+  woodSteps(){if(!ON())return;for(let k=0;k<3;k++){const t=TM(k*.3),o=OUT(.4);BLIP(t,"sine",170,120,.09,.16,o);NOISE(t,.05,"bandpass",700,0,2,.002,.09,o)}},
+  crackle(){if(!ON())return;const t=TM(rnd(0,.05));NOISE(t,rnd(.008,.02),"highpass",rnd(1800,3500),0,.7,.001,rnd(.03,.1),OUT(.7,rnd(-.3,.3)))},
+  drip(r){if(!ON())return;const f=rnd(1800,3600);BLIP(TM(),"sine",f,f*1.3,.03,.035*r,OUT(1,rnd(-.6,.6),.1),.001)},
+  // vogels (sfeer)
+  lark(){if(!ON())return;const o=OUT(.5,rnd(-.6,.6),.2);let t=TM();for(let k=0,n=Math.floor(rnd(10,18));k<n;k++){const f=rnd(3000,5200),dd=rnd(.025,.05);BLIP(t,"sine",f,f*rnd(.85,1.2),dd,.06,o,.004);t+=dd+rnd(.005,.03)}},
+  curlew(){if(!ON())return;const o=OUT(.5,rnd(-.6,.6),.45);for(let k=0;k<3;k++){const t=TM(k*.55),s=OSC("sine",1700),l=OSC("sine",9),lg=GN(0),g=GN(0);
+    s.frequency.setValueAtTime(1650,t);s.frequency.linearRampToValueAtTime(2500,t+.4);lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(70,t+.4);l.connect(lg);lg.connect(s.frequency);
+    HOLD(g.gain,t,.06,.06,.45,.12);s.connect(g);g.connect(o);RUN(s,t,.45);RUN(l,t,.45)}},
+  raven(){if(!ON())return;const o=OUT(.1,rnd(-.6,.6),.35);for(let k=0;k<2;k++)VOICE(TM(k*.42),{f:[430,390],d:.26,form:[[1000,3,1.3],[1800,4,.7]],nz:.45,nzf:1500,trem:.3,tr:45,att:.015},o)},
+  ptarmigan(){if(!ON())return;const o=OUT(.1,rnd(-.6,.6),.35);VOICE(TM(),{f:[300,260],d:.5,form:[[800,3,1.2],[1600,4,.6]],trem:.75,tr:28,att:.02},o)},
+  // spel en quiz
+  good(){if(!ON())return;const o=OUT(.6,0,.35),t=TM();BELL(t,1175,.16,.7,o);BELL(t+.12,1760,.16,.9,o)},
+  bad(){if(!ON())return;const o=OUT(.6,0,.2),t=TM();BLIP(t,"triangle",311,294,.22,.2,o,.01);BLIP(t+.2,"triangle",233,220,.4,.2,o,.01)},
+  heart(){if(!ON())return;const o=OUT(.6,0,.35),t=TM();[1175,1480,1760].forEach((f,k)=>BELL(t+k*.1,f,.14,.8,o))},
+  catchCap(){SFX.good()},
+  ui(){if(!ON())return;BLIP(TM(),"sine",1300,1250,.035,.06,OUT(.6),.002)},
+  over(){if(!ON())return;const o=OUT(.6,0,.4),t=TM();[880,740,587].forEach((f,k)=>BELL(t+k*.28,f,.14,k==2?1.4:.7,o))},
+  win(){if(!ON())return;const o=OUT(.65,0,.4),t=TM();[587,740,880,1175].forEach((f,k)=>BELL(t+k*.14,f,.16,k==3?2:.8,o));
+    [294,370,440].forEach(f=>{const s=OSC("triangle",f),g=GN(0);HOLD(g.gain,t+.56,.1,.05,2.2,1.2);s.connect(g);g.connect(o);RUN(s,t+.56,2.2)});SFX.cheer(null,null)}
+};
+function surfAt(){const m=(S.i+clamp(S.s,0,L)/L)*MPS;return m<350?"soft":m<950?"stone":"snow"}
+
+/* ---- doedelzakspeler: drones en een eigen deuntje, harder als je dichtbij bent ---- */
+function playPipes(){if(!ON())return;try{
+  const t0=TM(.05),dur=6.9,[x,y]=W(EV.piper,.55*L),[v,p]=SPOT(x,y,650);
+  const pg=GN(0),pan=AU.c.createStereoPanner?AU.c.createStereoPanner():null;pg.gain.setValueAtTime(0,t0);pg.gain.linearRampToValueAtTime(.3*v+.03,t0+.5);
+  if(pan){pan.pan.value=p;pg.connect(pan);pan.connect(AU.sfx)}else pg.connect(AU.sfx);const rs=GN(.3);pg.connect(rs);rs.connect(AU.revIn);AU.pipe={g:pg,p:pan,end:t0+dur};
+  const env=GN(0);env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(1,t0+.35);env.gain.setValueAtTime(1,t0+dur-.5);env.gain.linearRampToValueAtTime(0,t0+dur);env.connect(pg);
+  const dl=BIQ("lowpass",900,.7);dl.connect(env);for(const[f,g]of [[110,.22],[220,.16],[220.6,.1]]){const o=OSC("sawtooth",f),gg=GN(g);o.connect(gg);gg.connect(dl);RUN(o,t0,dur)}
+  const ch=OSC("sawtooth",440),cb=BIQ("bandpass",1300,.9),cl=BIQ("lowpass",3600,.7),cg=GN(.75);ch.connect(cb);cb.connect(cl);cl.connect(cg);cg.connect(env);
+  const E2=.22,A4=440,B4=494,C5=554,D5=587,E5=659,F5=740,G5=784,A5=880;
+  const tune=[[A4,2],[C5,1],[E5,2],[C5,1],[B4,2],[A4,1],[B4,2],[C5,1],[E5,2],[F5,1],[E5,2],[C5,1],[B4,3],[A4,3],
+              [A4,2],[C5,1],[E5,2],[A5,1],[G5,2],[E5,1],[C5,2],[B4,1],[A4,4]];
+  let tt=t0+.4;ch.frequency.setValueAtTime(A4,t0);for(const[f,n]of tune){ch.frequency.setValueAtTime(G5,tt);ch.frequency.setValueAtTime(f,tt+.035);tt+=n*E2}
+  RUN(ch,t0,dur);
+  duckMusic(.1,.4);setTimeout(()=>{if(state=="play"||state=="bothy")duckMusic(1,1.5)},(dur+.3)*1000);
+}catch(e){}}
+
+/* ---- sfeer: wind, regen, mist, water, vuur, rollende stenen, ijs ---- */
+function buildAmb(c){const A=AU.A={};
+  const chain=(name,rate,fl,pan,rev,bus)=>{let n=NZ(rate);n.start(0,Math.random()*3);const fs=[];for(const[t,f,q]of fl){const b=BIQ(t,f,q);n.connect(b);n=b;fs.push(b)}
+    const g=GN(0);n.connect(g);let last=g,p=null;if(pan&&c.createStereoPanner){p=c.createStereoPanner();g.connect(p);last=p}
+    last.connect(bus||AU.amb);if(rev){const s=GN(rev);last.connect(s);s.connect(AU.revIn)}A[name]={g,f:fs,p}};
+  chain("wind",1,[["bandpass",500,.6]]);
+  chain("howl",.93,[["bandpass",800,9]],0,.3);
+  chain("rain",1.07,[["highpass",1400,.7],["lowpass",7500,.7]]);
+  chain("rainLo",.88,[["lowpass",450,.7]]);
+  chain("stream",1.11,[["bandpass",1000,.9]],1,.1);
+  chain("fall",.97,[["lowpass",1000,.7],["highpass",140,.7]],1,.15);
+  chain("fire",.9,[["lowpass",380,.7]]);
+  chain("roll",1.03,[["lowpass",170,1]],1,0,AU.sfx);
+  chain("ice",1.2,[["highpass",3200,.7]]);
+  const mg=GN(0),lp=BIQ("lowpass",900,.5);for(const f of [220,221.3,329.6]){const o=OSC("sine",f);o.connect(lp);o.start()}lp.connect(mg);mg.connect(AU.amb);const ms=GN(.6);mg.connect(ms);ms.connect(AU.revIn);A.mist={g:mg};
+}
+let AT=0;
+function audioTick(dtm){
+  if(!AU.ok||!S)return;const c=AU.c;if(c.state!="running")return;AT+=dtm;if(AT<50)return;AT=0; // 20× per seconde is genoeg
+  const now=c.currentTime,A=AU.A,set=(p,v,tc)=>p.setTargetAtTime(v,now,tc||.15),play=state=="play"&&!S.bothy;
+  const m=(S.i+clamp(S.s,0,L)/L)*MPS,indoor=state=="bothy",alt=m/TOP_M,sn=snowAt(m),mist=bumpW(m,WX.mist[0],WX.mist[1],35),rain=bumpW(m,WX.rain[0],WX.rain[1],30);
+  const hx=px(S.i,clamp(S.s,0,L)),hy=py(S.i,clamp(S.s,0,L))-S.z;
+  // wind: sterker naar boven, met vlagen; binnen in de bothy gedempt
+  const gust=.6+.4*(Math.sin(now*.37)*.5+Math.sin(now*.91+1.3)*.3+Math.sin(now*1.73+.4)*.2),inn=indoor?.25:1;
+  set(A.wind.g.gain,(.02+.045*alt+.03*sn)*gust*inn*(1-.4*mist));set(A.wind.f[0].frequency,320+260*gust+300*alt,.3);
+  set(A.howl.g.gain,.12*clamp((m-650)/600,0,1)*Math.max(0,gust-.5)*2*inn);set(A.howl.f[0].frequency,640+220*Math.sin(now*.53),.4);
+  set(A.rain.g.gain,.04*rain*(indoor?.35:1));set(A.rainLo.g.gain,.03*rain*(indoor?.5:1));
+  if(rain>.15&&Math.random()<rain*.7)SFX.drip(rain);
+  set(A.mist.g.gain,.007*mist*inn,.6);
+  // beekjes en watervallen in de buurt
+  let sv=0,sx=VW/2,fv=0,fx2=VW/2,behind=false;
+  for(let j=Math.max(0,S.i-2);j<=Math.min(N-1,S.i+3);j++)for(const o of segs[j].obs){if(o.k!="river"&&o.k!="fall")continue;
+    let d=1e9,bx=o.X;for(const pts of [o.up||[],o.dn||[],[[o.X,o.Y]]])for(const[x,y]of pts){const dd=Math.hypot(x-hx,(y-hy)*1.2);if(dd<d){d=dd;bx=x}}
+    if(o.k=="river"){const v=Math.pow(clamp(1-d/300,0,1),2);if(v>sv){sv=v;sx=bx}}
+    else{const v=Math.pow(clamp(1-d/430,0,1),1.6);if(v>fv){fv=v;fx2=bx}if(j==S.i&&Math.abs(S.s-(o.s+o.w/2))<o.w/2+12)behind=true}}
+  const ind=indoor?.15:1;
+  set(A.stream.g.gain,.11*sv*ind);set(A.stream.f[0].frequency,rnd(650,1800),.03);if(A.stream.p)set(A.stream.p.pan,panX(sx),.3);
+  set(A.fall.g.gain,(.17*fv+(behind?.08:0))*ind);set(A.fall.f[0].frequency,behind?650:1100,.2);if(A.fall.p)set(A.fall.p.pan,panX(fx2),.3);
+  // vuur in de bothy
+  set(A.fire.g.gain,indoor?.06:0,.4);if(indoor&&Math.random()<.45)SFX.crackle();
+  // glad ijs
+  set(A.ice.g.gain,(play&&segs[S.i].ice&&!S.air&&!S.anim)?.025:0,.08);
+  // rollende stenen en de boomstam
+  let rv=0,rx=VW/2;
+  if(state=="play")for(const r of rocks){const v=clamp(1-Math.abs(r.s-S.s)/280,0,1)*(r.big?1.3:1),x=px(S.i,clamp(r.s,0,L)),y=py(S.i,clamp(r.s,0,L));if(v>rv){rv=v;rx=x}if(Math.random()<.4*v)SFX.clackRoll(x,y,v)}
+  const lg=E&&E.caber&&E.caber.log;if(lg&&state=="play"&&S.i==EV.caber){const v=clamp(1-Math.abs(lg.s-S.s)/300,0,1),x=px(S.i,clamp(lg.s,0,L)),y=py(S.i,clamp(lg.s,0,L));if(v>rv){rv=v;rx=x}
+    const q=Math.floor(-lg.r/1.57);if(q!==lg.knock){lg.knock=q;SFX.knock(x,y,.7)}}
+  set(A.roll.g.gain,.45*rv,.06);if(A.roll.p)set(A.roll.p.pan,panX(rx),.1);
+  if(state!="play")return;
+  const seg=segs[S.i];
+  // in het water: spetteren; aan de rand van het ravijn: losse steentjes
+  const AN=S.anim;if(AN&&!AN.climb&&AN.t>14){const x=px(S.i,clamp(S.s,0,L)),y=py(S.i,clamp(S.s,0,L));
+    if(AN.k=="splash"&&now-(AN.sl||0)>.7){AN.sl=now;SFX.slosh(x,y)}if(AN.k=="hang"&&Math.random()<.05)SFX.clackRoll(x,y,.5)}
+  // koeien en geiten reageren als je over ze heen springt
+  for(const o of seg.obs){const x=px(S.i,clamp(o.s,0,L)),y=py(S.i,clamp(o.s,0,L));
+    if(o.k=="cow"&&S.air&&!o.jumped&&Math.abs(S.s-o.s)<16){o.jumped=true;if(Math.random()<.7)SFX.moo(x,y,1,.1)}
+    if(o.k=="goat"&&o.state=="run"&&!o.hit&&!o.passedSnd&&o.s<S.s-30){o.passedSnd=true;SFX.goat(x,y,0,.05)}}
+  // geiten die op je af rennen: hoefjes op de stenen
+  for(const o of seg.obs)if(o.k=="goat"&&o.state=="run"&&Math.random()<.45)SFX.hoof(px(S.i,clamp(o.s,0,L)),py(S.i,clamp(o.s,0,L)),1,"goat");
+  // hooglanders loeien als je langskomt
+  for(let j=S.i;j<=Math.min(N-1,S.i+1);j++)for(const o of segs[j].obs)if(o.k=="cow"&&!o.mooed){const x=px(j,o.s),y=py(j,o.s);if(Math.hypot(x-hx,(y-hy)*1.2)<190){o.mooed=true;SFX.moo(x,y)}}
+  // steenarend: vleugelslagen en een zucht als hij over je heen gaat
+  for(const o of seg.obs)if(o.k=="eagle"&&(o.st=="fly"||o.st=="away")){const x=px(S.i,clamp(o.e,0,L)),y=py(S.i,clamp(o.e,0,L))-60;
+    if(now-(o.fl||0)>.4){o.fl=now;SFX.flap(x,y)}if(!o.passed&&Math.abs(o.e-S.s)<25){o.passed=true;SFX.whoosh(x,y)}}
+  // kudde schapen
+  const H=E.herd;if(H.st=="walk"&&Math.abs(S.i-EV.herd)<=1)for(const sh of H.sheep)if(sh.run&&sh.s>-8){const x=px(EV.herd,clamp(sh.s,0,L)),y=py(EV.herd,clamp(sh.s,0,L));
+    if(Math.random()<.3)SFX.hoof(x,y,.8,"sheep");if(Math.random()<.025)SFX.bleat(x,y,1)}
+  // edelhert brult als je dichtbij komt
+  const D=E.deer;if(S.i==EV.deer&&D.st=="idle"&&!D.roared&&D.s-S.s<190){D.roared=true;const[x,y]=W(EV.deer,D.s);SFX.roar(x,y)}
+  // doedelzak volgt je: zachter als je verder loopt
+  if(AU.pipe&&now<AU.pipe.end){const[x,y]=W(EV.piper,.55*L),[v,p]=SPOT(x,y,650);set(AU.pipe.g.gain,.3*v+.03,.3);if(AU.pipe.p)set(AU.pipe.p.pan,p,.3)}
+  // vogels: leeuweriken en wulpen laag, raven op de rotsen, sneeuwhoenders bovenin
+  if(now>AU.bird){if(rain<.3&&mist<.5){if(m<420){Math.random()<.65?SFX.lark():SFX.curlew();AU.bird=now+rnd(4,9)}
+      else if(m<950){SFX.raven();AU.bird=now+rnd(10,18)}else{if(Math.random()<.5)SFX.ptarmigan();AU.bird=now+rnd(12,22)}}else AU.bird=now+rnd(5,10)}
+}
+
+/* ---- muziek: heel zacht, een eigen deuntje in D met harp, fluit en een lage bromtoon ---- */
+const MU={on:false,next:0,bar:0,step:0,seq:[],drone:null};
+const E8=60/(54*3);
+const CHORD={D:[50,57,62,66],G:[43,50,55,59],A:[45,52,57,61],Bm:[47,54,59,62]};
+const TUNE=[["D",[[69,2],[66,1],[69,2],[74,1]]],["G",[[71,2],[69,1],[67,2],[64,1]]],["D",[[66,2],[64,1],[62,2],[66,1]]],["A",[[64,5],[0,1]]],
+  ["D",[[69,2],[66,1],[69,2],[74,1]]],["G",[[76,2],[74,1],[71,2],[69,1]]],["A",[[71,2],[69,1],[66,2],[64,1]]],["D",[[62,5],[0,1]]],
+  ["Bm",[[78,2],[76,1],[74,2],[71,1]]],["G",[[74,3],[71,2],[69,1]]],["D",[[69,2],[66,1],[69,2],[71,1]]],["A",[[69,5],[0,1]]],
+  ["D",[[74,2],[71,1],[69,2],[66,1]]],["G",[[67,2],[71,1],[69,2],[66,1]]],["A",[[64,2],[62,1],[64,2],[66,1]]],["D",[[62,6]]]];
+function musicSeq(){const s=[],mel=Math.random()<.8;["D","G","D","A"].forEach(c=>s.push([c,null]));TUNE.forEach(([c,m])=>s.push([c,mel?m:null]));["D","G","A","D"].forEach(c=>s.push([c,null]));return s}
+function musicStart(){if(!AU.ok)return;MU.on=true;MU.seq=musicSeq();MU.bar=0;MU.step=0;MU.next=AU.c.currentTime+.4;
+  if(!MU.drone){const c=AU.c,g=GN(0),t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+5);
+    for(const f of [146.83,220]){const o=OSC("sine",f),o2=OSC("triangle",f*2.003),g2=GN(.25);o.connect(g);o2.connect(g2);g2.connect(g);o.start(t);o2.start(t)}
+    const l=OSC("sine",.07),lg=GN(.004);l.connect(lg);lg.connect(g.gain);l.start(t);g.connect(AU.mus);MU.drone=g}}
+function musicTick(ahead){if(!AU.ok||!MU.on||!MUS)return;const c=AU.c,now=c.currentTime;if(c.state&&c.state!="running"&&!ahead)return;
+  if(MU.next<now-.25)MU.next=now+.05; // achtergeraakt (bijvoorbeeld na een pauze): niet inhalen
+  while(MU.next<now+(ahead||.5)){musicStep(MU.next);if(++MU.step==6){MU.step=0;if(++MU.bar>=MU.seq.length){MU.seq=musicSeq();MU.bar=0}}MU.next+=E8}}
+function musicStep(t){const[ch,mel]=MU.seq[MU.bar],cd=CHORD[ch],k=MU.step,pat=[0,1,2,3,2,1];
+  harp(t,mtof(cd[pat[k]]),k==0?.06:.035+Math.random()*.012,k==0?2.4:1.5);
+  if(mel){let pos=0;for(const[n,d]of mel){if(pos==k&&n)flute(t,mtof(n),d*E8*.96,.05);pos+=d}}}
+function harp(t,f,v,d){const o=OSC("triangle",f),o2=OSC("sine",f*2),g=GN(0),g2=GN(.18),lp=BIQ("lowpass",2800,.5);HIT(g.gain,t,.004,v,d);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(AU.mus);RUN(o,t,d);RUN(o2,t,d)}
+function flute(t,f,d,v){const o=AU.c.createOscillator();o.setPeriodicWave(AU.flute);o.frequency.value=f;
+  const vb=OSC("sine",5.2),vg=GN(0);vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.006,t+Math.min(.35,d*.6));vb.connect(vg);vg.connect(o.frequency);
+  const e=GN(0),lp=BIQ("lowpass",2600,.5);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.08);e.gain.setValueAtTime(v*.85,t+Math.max(.09,d-.12));e.gain.linearRampToValueAtTime(0,t+d+.16);
+  o.connect(lp);lp.connect(e);e.connect(AU.mus);
+  const n=NZ(),nb=BIQ("bandpass",f*2,2),ng=GN(0);ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(v*.3,t+.04);ng.gain.linearRampToValueAtTime(v*.05,t+.2);ng.gain.linearRampToValueAtTime(0,t+d);n.connect(nb);nb.connect(ng);ng.connect(AU.mus);
+  RUN(o,t,d+.2);RUN(vb,t,d+.2);RUN(n,t,d+.1)}
+function duckMusic(level,sec){if(!AU.ok)return;AU.duck.gain.setTargetAtTime(level,AU.c.currentTime,Math.max(.05,sec/3))}
+
+/* ---- knoppen: geluid en muziek los aan/uit ---- */
+function syncSnd(){document.querySelectorAll(".snd").forEach(b=>{b.textContent=SND?"🔊":"🔇";b.setAttribute("aria-label",SND?"Geluid uit":"Geluid aan");b.setAttribute("aria-pressed",String(!SND))});
+  document.querySelectorAll(".mus").forEach(b=>{b.classList.toggle("off",!MUS);b.setAttribute("aria-label",MUS?"Muziek uit":"Muziek aan");b.setAttribute("aria-pressed",String(!MUS))})}
+function toggleSnd(){SND=!SND;try{localStorage.setItem("bn-snd",SND?"1":"0")}catch(e){}syncSnd();initAudio();
+  if(AU.ok)AU.master.gain.setTargetAtTime(SND?1:0,AU.c.currentTime,.05);if(SND)SFX.good()}
+function toggleMus(){MUS=!MUS;try{localStorage.setItem("bn-mus",MUS?"1":"0")}catch(e){}syncSnd();initAudio();
+  if(AU.ok){AU.mus.gain.setTargetAtTime(MUS?MUSV:0,AU.c.currentTime,.2);if(MUS&&!MU.on)musicStart()}}
 
 /* ---- tekenen van de ontmoetingen ---- */
 function evDrawBack(now){
@@ -762,7 +1062,7 @@ function drawUnicorn(x,y,f,U,now){
 /* ---------- animaties bij een leven verliezen ---------- */
 function startAnim(k,o,title){
   S.anim={k,o,t:0,s0:S.s,rot:0,sit:false,flat:0,hang:false,swim:false,dizzy:false};S.air=false;S.vz=0;S.z=0;
-  S.lives--;drawLives();SFX.hurt();
+  S.lives--;drawLives();SFX.hit(k,o);
   toast(title,S.lives>0?`Je verliest een hartje. Nog ${S.lives} over!`:"Dat was je laatste hartje…");
 }
 function animTick(f){
@@ -812,17 +1112,18 @@ function animTick(f){
 }
 function endAnim(){S.anim=null;S.z=0;S.air=false;if(S.lives<=0)gameOver()}
 function gameOver(){
-  state="over";S.anim=null;toastQ=[];hideToast();SFX.over();const k=S.check;
+  state="over";S.anim=null;toastQ=[];hideToast();SFX.over();duckMusic(.35,1);const k=S.check;
   $("ov-go").textContent=k?"Verder vanaf de bothy":"Opnieuw vanaf beneden";
   $("ov-txt").textContent=k?"Je kunt verder klimmen vanaf de laatste bothy. Je tijd loopt dan gewoon door.":"Je kunt opnieuw beginnen onderaan deze berg. Je tijd loopt dan gewoon door.";
   $("over").classList.add("on");$("ov-go").focus()}
 function resume(){
-  $("over").classList.remove("on");state="play";const k=S.check;S.i=k;S.lives=LIVES;S.air=false;rearm(k);drawLives();S.cam=py(k,4)-VH*0.6;
+  $("over").classList.remove("on");state="play";duckMusic(1,1);const k=S.check;S.i=k;S.lives=LIVES;S.air=false;rearm(k);drawLives();S.cam=py(k,4)-VH*0.6;
   if(k){S.s=4;S.fade=0;S.bothy={k,phase:"inside",t:0};openBothy(true)}
   else{S.s=6;toast("Daar gaan we weer!","Pas goed op, je hebt weer 3 hartjes.")}
 }
 function bothyTick(f){
-  const B=S.bothy,st=BS[B.k];B.t+=f;const t=B.t;
+  const B=S.bothy,st=BS[B.k],t0=B.t;B.t+=f;const t=B.t;
+  if(B.phase=="enter"){if(t0<2&&t>=2){SFX.creak(null,null);SFX.woodSteps()}if(t0<56&&t>=56)SFX.door(null,null)}else if(t0<1&&t>=1)SFX.creak(null,null);
   if(B.phase=="enter"){
     if(t<28){S.s=lerp(0,4,t/28);S.phase+=0.06*f}
     st.door=t<50?clamp(t/14,0,1):clamp(1-(t-50)/12,0,1);
@@ -845,7 +1146,7 @@ function win(){S.won=true;state="won";$("m").textContent="1.345";setProg(TOP_M);
   const tb=$("w-board");tb.innerHTML="";
   sc.slice(0,5).forEach((x,k)=>{const tr=document.createElement("tr");if(x===me)tr.className="me";
     for(const v of [k+1,x.n,fmt(x.t)]){const td=document.createElement("td");td.textContent=v;tr.appendChild(td)}tb.appendChild(tr)});
-  SFX.win();setTimeout(()=>{$("win").classList.add("on");hideToast()},1100);confetti()}
+  SFX.win();duckMusic(0,1.5);setTimeout(()=>{$("win").classList.add("on");hideToast()},1100);confetti()}
 
 /* ---------- bothy-quiz ---------- */
 let BQ=null;
@@ -1397,13 +1698,14 @@ function loop(now){
   if(state=="play"&&!S.bothy&&!S.won){S.time+=dtm;$("clock").textContent=fmt(S.time)}
   if(state=="play"){update(f,now);toastTick(now)}
   if(state!="won")draw(now);
+  audioTick(dtm);musicTick();
   requestAnimationFrame(loop);
 }
 let PNAME="";try{PNAME=localStorage.getItem("bn-name")||""}catch(e){}
 $("pname").value=PNAME;
 function start(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;PNAME=nm;try{localStorage.setItem("bn-name",nm)}catch(e){}
-  drawProgFace();setProg(0);initAudio();$("clock").textContent="0:00";["start","look","win","bothyOv","over","pause"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
-function toLook(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;
+  drawProgFace();setProg(0);initAudio();duckMusic(1,1);$("clock").textContent="0:00";["start","look","win","bothyOv","over","pause"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
+function toLook(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;initAudio();
   $("start").classList.remove("on");$("look").classList.add("on");state="look";buildLook();requestAnimationFrame(lookTick);$("go").focus()}
 const LABEL={skin:"Huid",hair:"Haar",len:"Kapsel",cap:"Petje",jacket:"Jas",pants:"Broek",pack:"Rugzak"};
 function buildLook(){const box=$("lk-opts");box.innerHTML="";
@@ -1412,23 +1714,23 @@ function buildLook(){const box=$("lk-opts");box.innerHTML="";
     OPT[k].forEach(([name,val],i)=>{const b=document.createElement("button");b.type="button";const col=typeof val=="string"&&val[0]=="#";
       b.className=col?"sw":"chip";if(col){b.style.background=val;b.title=name;b.setAttribute("aria-label",name)}else b.textContent=name;
       b.setAttribute("aria-pressed",LOOK[k]==i);
-      b.onclick=()=>{LOOK[k]=i;drawProgFace();w.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",j==i));try{localStorage.setItem("bn-look",JSON.stringify(LOOK))}catch(e){}};
+      b.onclick=()=>{LOOK[k]=i;drawProgFace();SFX.ui();w.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",j==i));try{localStorage.setItem("bn-look",JSON.stringify(LOOK))}catch(e){}};
       w.appendChild(b)});
     row.append(lab,w);box.appendChild(row)}}
 function lookTick(t){if(state!="look")return;const cv=$("lk-c"),c=cv.getContext("2d");c.clearRect(0,0,300,300);
   c.save();c.translate(150,262);c.scale(2.3,2.3);drawHiker(c,-8,0,1,{ph:t/95,air:false,sq:0,now:t,alpha:1,anim:{}});c.restore();requestAnimationFrame(lookTick)}
 $("next").addEventListener("click",toLook);$("pname").addEventListener("keydown",e=>{if(e.key=="Enter")toLook()});
 $("go").addEventListener("click",start);
-function pause(){if(state!="play")return;state="paused";$("pause").classList.add("on");$("pa-go").focus()}
+function pause(){if(state!="play")return;state="paused";audioSuspend();$("pause").classList.add("on");$("pa-go").focus()}
 function unpause(){$("pause").classList.remove("on");state="play";lastT=performance.now();initAudio()}
 $("pa-go").addEventListener("click",unpause);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();audioSuspend()}else if(state!="paused")audioResume()});
 addEventListener("pagehide",pause);addEventListener("blur",pause);
 const mqRot=matchMedia("(orientation:landscape) and (max-height:500px)");
 (mqRot.addEventListener?mqRot.addEventListener("change",e=>{if(e.matches)pause()}):mqRot.addListener(e=>{if(e.matches)pause()}));
-document.querySelectorAll(".snd").forEach(b=>b.addEventListener("click",toggleSnd));syncSnd();drawProgFace();$("ov-go").addEventListener("click",resume);$("ov-new").addEventListener("click",start);
+document.querySelectorAll(".snd").forEach(b=>b.addEventListener("click",toggleSnd));document.querySelectorAll(".mus").forEach(b=>b.addEventListener("click",toggleMus));syncSnd();drawProgFace();$("ov-go").addEventListener("click",resume);$("ov-new").addEventListener("click",start);
 $("lk-back").addEventListener("click",()=>{$("look").classList.remove("on");$("start").classList.add("on");state="start";$("pname").focus()});
-$("again").addEventListener("click",()=>{$("win").classList.remove("on");$("start").classList.add("on");state="start";const i=$("pname");i.value=PNAME;i.select()});
+$("again").addEventListener("click",()=>{duckMusic(1,2);$("win").classList.remove("on");$("start").classList.add("on");state="start";const i=$("pname");i.value=PNAME;i.select()});
 reset();requestAnimationFrame(t=>{lastT=t;loop(t)});
 }
 </script>

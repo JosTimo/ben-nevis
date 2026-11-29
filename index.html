@@ -59,6 +59,8 @@ canvas{display:block;width:100%;height:100%}
 .prog .hut{position:absolute;top:50%;width:16px;height:14px;margin:-7px 0 0 -8px;background:#6b4426;clip-path:polygon(50% 0,100% 48%,88% 48%,88% 100%,12% 100%,12% 48%,0 48%);transition:background .3s}
 .prog .hut.done{background:#2f8a43}
 .prog .me{position:absolute;top:50%;left:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#e3efd2;border:3px solid #c8202c;box-shadow:0 2px 5px rgb(0 0 0/.3)}
+.btn.alt{margin-top:10px;background:#fff;color:var(--accent);border:3px solid var(--accent);box-shadow:none}
+.small{font-size:14px!important;color:var(--soft)!important;margin:10px 0 0!important}
 #toast{position:absolute;left:12px;right:12px;bottom:68px;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 6px 20px rgb(0 0 0/.3);border:3px solid var(--accent);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
 #toast.show{transform:none;opacity:1}
 #toast b{display:block;font-size:19px;line-height:1.2}
@@ -148,6 +150,16 @@ canvas{display:block;width:100%;height:100%}
       <p class="fb" id="bq-fb" aria-live="polite"></p>
       <p class="fact" id="bq-fact" hidden></p>
       <button class="btn" id="bq-next" type="button" hidden>Volgende vraag</button>
+    </div>
+  </div>
+
+  <div class="ov" id="over">
+    <div class="box" role="dialog" aria-labelledby="ov-t">
+      <h2 id="ov-t">Alle hartjes op! 💔</h2>
+      <p id="ov-txt"></p>
+      <button class="btn" id="ov-go" type="button">Verder</button>
+      <button class="btn alt" id="ov-new" type="button">Helemaal opnieuw</button>
+      <p class="small">Helemaal opnieuw = een nieuwe berg en je tijd begint weer bij 0:00.</p>
     </div>
   </div>
 
@@ -750,9 +762,14 @@ function animTick(f){
 }
 function endAnim(){S.anim=null;S.z=0;S.air=false;if(S.lives<=0)gameOver()}
 function gameOver(){
-  const k=S.check;S.i=k;S.lives=LIVES;S.air=false;rearm(k);drawLives();S.cam=py(k,4)-VH*0.6;
+  state="over";S.anim=null;toastQ=[];hideToast();const k=S.check;
+  $("ov-go").textContent=k?"Verder vanaf de bothy":"Opnieuw vanaf beneden";
+  $("ov-txt").textContent=k?"Je kunt verder klimmen vanaf de laatste bothy. Je tijd loopt dan gewoon door.":"Je kunt opnieuw beginnen onderaan deze berg. Je tijd loopt dan gewoon door.";
+  $("over").classList.add("on");$("ov-go").focus()}
+function resume(){
+  $("over").classList.remove("on");state="play";const k=S.check;S.i=k;S.lives=LIVES;S.air=false;rearm(k);drawLives();S.cam=py(k,4)-VH*0.6;
   if(k){S.s=4;S.fade=0;S.bothy={k,phase:"inside",t:0};openBothy(true)}
-  else{S.s=6;toast("Alle hartjes op!","Je begint weer onderaan. Probeer het nog een keer!")}
+  else{S.s=6;toast("Daar gaan we weer!","Pas goed op, je hebt weer 3 hartjes.")}
 }
 function bothyTick(f){
   const B=S.bothy,st=BS[B.k];B.t+=f;const t=B.t;
@@ -1341,7 +1358,7 @@ function loop(now){
 let PNAME="";try{PNAME=localStorage.getItem("bn-name")||""}catch(e){}
 $("pname").value=PNAME;
 function start(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;PNAME=nm;try{localStorage.setItem("bn-name",nm)}catch(e){}
-  drawProgFace();setProg(0);initAudio();$("clock").textContent="0:00";["start","look","win","bothyOv"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
+  drawProgFace();setProg(0);initAudio();$("clock").textContent="0:00";["start","look","win","bothyOv","over"].forEach(id=>$(id).classList.remove("on"));reset();state="play";toast("Tik om te springen!","Je hebt 3 hartjes. Pas op voor alle obstakels!")}
 function toLook(){const nm=$("pname").value.trim();if(!nm){$("nerr").hidden=false;$("pname").focus();return}$("nerr").hidden=true;
   $("start").classList.remove("on");$("look").classList.add("on");state="look";buildLook();requestAnimationFrame(lookTick);$("go").focus()}
 const LABEL={skin:"Huid",hair:"Haarkleur",len:"Haar",cap:"Petje",jacket:"Jas",pants:"Broek",pack:"Rugzak"};
@@ -1357,7 +1374,7 @@ function buildLook(){const box=$("lk-opts");box.innerHTML="";
 function lookTick(t){if(state!="look")return;const cv=$("lk-c"),c=cv.getContext("2d");c.clearRect(0,0,300,300);
   c.save();c.translate(150,262);c.scale(2.3,2.3);drawHiker(c,-8,0,1,{ph:t/95,air:false,sq:0,now:t,alpha:1,anim:{}});c.restore();requestAnimationFrame(lookTick)}
 $("next").addEventListener("click",toLook);$("pname").addEventListener("keydown",e=>{if(e.key=="Enter")toLook()});
-$("go").addEventListener("click",start);
+$("go").addEventListener("click",start);$("ov-go").addEventListener("click",resume);$("ov-new").addEventListener("click",start);
 $("lk-back").addEventListener("click",()=>{$("look").classList.remove("on");$("start").classList.add("on");state="start";$("pname").focus()});
 $("again").addEventListener("click",()=>{$("win").classList.remove("on");$("start").classList.add("on");state="start";const i=$("pname");i.value=PNAME;i.select()});
 reset();requestAnimationFrame(t=>{lastT=t;loop(t)});
